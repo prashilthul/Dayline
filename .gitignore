@@ -46,3 +46,26 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Design and product notes: read locally, never shipped
+AGENT-DESIGN-BRIEF.md
+PLAN.md
+STORAGE.md
+README.md
+
+# Design exploration stage
+.mockup/
+
+# Local Android signing material must never leave the machine
+/android/key.properties
+/android/app/*.jks
+/android/app/*.keystore
+/android/local.properties
+
+# Generated on each machine by the Flutter tool
+/linux/flutter/ephemeral/
+/windows/flutter/ephemeral/
+/macos/Flutter/ephemeral/
+/ios/Flutter/ephemeral/
+/linux/flutter/generated_plugin_registrant.cc
+/linux/flutter/generated_plugins.cmake
+.flutter-plugins
