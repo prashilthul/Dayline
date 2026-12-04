@@ -1,0 +1,143 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
+import 'package:home_widget/home_widget.dart';
+
+import 'prefs.dart';
+import 'quote.dart';
+import 'settings.dart';
+
+/// The single source of truth for the session. Widgets listen, nothing else
+/// mutates state: every write goes through here so the cache, the home-screen
+/// widget and the UI can never disagree.
+class SophiaStore extends ChangeNotifier {
+  SophiaStore._(this._prefs, this._pushToWidget);
+
+  static const int _historyLimit = 40;
+
+  final Prefs _prefs;
+  final bool _pushToWidget;
+
+  SophiaSettings _settings = const SophiaSettings();
+  Quote? _current;
+  final List<Quote> _history = <Quote>[];
+  List<Quote> _saved = const <Quote>[];
+  bool _onboarded = false;
+  bool _hasKey = false;
+
+  static Future<SophiaStore> load({bool pushToWidget = true}) async {
+    final store = SophiaStore._(await Prefs.load(), pushToWidget);
+    store._restore();
+    return store;
+  }
+
+  SophiaSettings get settings => _settings;
+  Quote? get current => _current;
+  List<Quote> get history => List.unmodifiable(_history);
+  List<Quote> get saved => _saved;
+  bool get onboarded => _onboarded;
+  bool get hasKey => _hasKey;
+
+  bool isSaved(Quote quote) => _saved.any((entry) => entry.id == quote.id);
+
+  void _restore() {
+    _settings = SophiaSettings.decode(_prefs.read(Prefs.topics));
+    _onboarded = _prefs.read(Prefs.onboarding) == 'done';
+    _current = _readQuote(_prefs.read(Prefs.current));
+    _history
+      ..clear()
+      ..addAll(_readQuotes(_prefs.read(Prefs.seen)));
+    _saved = _readQuotes(_prefs.read(Prefs.saved));
+    if (_current != null && !_history.any((entry) => entry.id == _current!.id)) {
+      _history.insert(0, _current!);
+    }
+  }
+
+  Quote? _readQuote(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return Quote.fromJson(jsonDecode(raw));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  List<Quote> _readQuotes(String? raw) {
+    if (raw == null || raw.isEmpty) return <Quote>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <Quote>[];
+      return [
+        for (final item in decoded) ?Quote.fromJson(item),
+      ];
+    } on FormatException {
+      return <Quote>[];
+    }
+  }
+
+  void setOnboarded(bool value) {
+    _onboarded = value;
+    _prefs.write(Prefs.onboarding, value ? 'done' : 'fresh');
+    notifyListeners();
+  }
+
+  void setHasKey(bool value) {
+    if (_hasKey == value) return;
+    _hasKey = value;
+    notifyListeners();
+  }
+
+  void updateSettings(SophiaSettings next) {
+    _settings = next;
+    _prefs.write(Prefs.topics, next.encode());
+    notifyListeners();
+  }
+
+  /// Shows a quote on the reading surface, keeps it in the widget, and
+  /// remembers it in the local history used for the offline rotation.
+  Future<void> showQuote(Quote quote) async {
+    _current = quote;
+    _history
+      ..removeWhere((entry) => entry.id == quote.id)
+      ..insert(0, quote);
+    if (_history.length > _historyLimit) _history.removeRange(_historyLimit, _history.length);
+    await _prefs.write(Prefs.current, jsonEncode(quote.toJson()));
+    await _prefs.write(Prefs.seen, jsonEncode([for (final entry in _history) entry.toJson()]));
+    notifyListeners();
+    await _pushWidget(quote);
+  }
+
+  Future<void> toggleSaved(Quote quote) async {
+    if (isSaved(quote)) {
+      _saved = _saved.where((entry) => entry.id != quote.id).toList(growable: false);
+    } else {
+      _saved = [quote, ..._saved];
+    }
+    await _prefs.write(Prefs.saved, jsonEncode([for (final entry in _saved) entry.toJson()]));
+    notifyListeners();
+  }
+
+  Future<void> removeSaved(Quote quote) => toggleSaved(quote);
+
+  /// Mirrors the quote into the home-screen widget's own preference file.
+  Future<void> _pushWidget(Quote quote) async {
+    if (!_pushToWidget) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('quote_text', quote.text);
+      await HomeWidget.saveWidgetData<String>('quote_author', quote.author);
+      await HomeWidget.saveWidgetData<String>('quote_source', quote.source ?? '');
+      await HomeWidget.saveWidgetData<bool>('quote_author_visible', _settings.widget.showAuthor);
+      await HomeWidget.updateWidget(androidName: 'SophiaWidgetProvider');
+    } catch (error) {
+      // The widget is a bonus surface; a missing platform must not break reads.
+      debugPrint('widget update skipped: $error');
+    }
+  }
+
+  Future<void> refreshWidget() async {
+    final quote = _current;
+    if (quote == null) return;
+    await _pushWidget(quote);
+  }
+}
