@@ -1,0 +1,264 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import 'data/quote_service.dart';
+import 'data/quotes_api.dart';
+import 'data/secrets.dart';
+import 'data/settings.dart';
+import 'data/store.dart';
+import 'design/chrome.dart';
+import 'design/key_field.dart';
+import 'design/theme.dart';
+import 'design/tokens.dart';
+import 'features/notifications/reminder_service.dart';
+import 'features/onboarding/onboarding.dart';
+import 'features/saved/saved_list.dart';
+import 'features/settings/settings_screen.dart';
+import 'features/today/quote_stage.dart';
+
+/// The only stateful composition. Data lives in [SophiaStore]; this shell
+/// decides which unit is on screen and forwards intent.
+class SophiaApp extends StatefulWidget {
+  const SophiaApp({super.key, required this.store, required this.service, required this.reminders});
+
+  final SophiaStore store;
+  final QuoteService service;
+  final ReminderService reminders;
+
+  @override
+  State<SophiaApp> createState() => _SophiaAppState();
+}
+
+class _SophiaAppState extends State<SophiaApp> {
+  final Secrets _secrets = Secrets();
+  final TextEditingController _keyController = TextEditingController();
+
+  SophiaTab _tab = SophiaTab.today;
+  bool _booted = false;
+  bool _busy = false;
+  KeyStatus _keyStatus = KeyStatus.empty;
+  String _entrance = 'boot';
+  bool _remindersGranted = false;
+  int _scheduled = 0;
+  int _slot = 0;
+
+  SophiaStore get store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    store.addListener(_onStore);
+    unawaited(_boot());
+  }
+
+  @override
+  void dispose() {
+    store.removeListener(_onStore);
+    _keyController.dispose();
+    widget.service.dispose();
+    super.dispose();
+  }
+
+  void _onStore() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _boot() async {
+    final key = await _secrets.readApiKey();
+    store.setHasKey(key != null);
+    _keyStatus = key == null ? KeyStatus.empty : KeyStatus.stored;
+    if (key != null) _keyController.text = key;
+    _remindersGranted = await widget.reminders.hasPermission();
+    if (store.hasKey) {
+      _scheduled = await widget.reminders.apply(
+        store.settings.reminders,
+        enabled: _remindersGranted,
+      );
+      if (store.current == null) unawaited(_next());
+    }
+    if (mounted) setState(() => _booted = true);
+  }
+
+  Future<void> _next() async {
+    setState(() => _busy = true);
+    final quote = await widget.service.next(slot: _slot);
+    _slot++;
+    await store.showQuote(quote);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _entrance = quote.id;
+      });
+    }
+  }
+
+  Future<void> _saveKey(String raw) async {
+    final key = raw.trim();
+    setState(() {
+      _busy = true;
+      _keyStatus = KeyStatus.checking;
+    });
+    try {
+      final quote = await widget.service.test(key);
+      await _secrets.writeApiKey(key);
+      store.setHasKey(true);
+      await store.showQuote(quote);
+      setState(() {
+        _keyStatus = KeyStatus.stored;
+        _entrance = quote.id;
+      });
+      await _syncReminders();
+    } on ApiException {
+      // A rejected key is still stored so the reader keeps an offline set;
+      // the field reports the rejection until the next good key arrives.
+      await _secrets.writeApiKey(key);
+      store.setHasKey(true);
+      setState(() => _keyStatus = KeyStatus.rejected);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _finishOnboarding(String key) async {
+    await _saveKey(key);
+    store.setOnboarded(true);
+    if (store.current == null) await _next();
+  }
+
+  Future<void> _removeKey() async {
+    await _secrets.deleteApiKey();
+    store.setHasKey(false);
+    _keyController.clear();
+    setState(() {
+      _keyStatus = KeyStatus.empty;
+      _scheduled = 0;
+    });
+  }
+
+  Future<void> _syncReminders() async {
+    _remindersGranted = await widget.reminders.hasPermission();
+    final total = await widget.reminders.apply(
+      store.settings.reminders,
+      enabled: store.hasKey && _remindersGranted,
+    );
+    if (mounted) setState(() => _scheduled = total);
+  }
+
+  Future<void> _requestReminders() async {
+    _remindersGranted = await widget.reminders.requestPermission();
+    await _syncReminders();
+  }
+
+  void _update(SophiaSettings next) => store.updateSettings(next);
+
+  @override
+  Widget build(BuildContext context) {
+    final systemDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final dark = switch (store.settings.scheme) {
+      SchemeChoice.system => systemDark,
+      SchemeChoice.light => false,
+      SchemeChoice.dark => true,
+    };
+    final k = dark ? SophiaColors.dark : SophiaColors.light;
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'sophia',
+      theme: Type.material(k, dark ? Brightness.dark : Brightness.light),
+      builder: (context, child) => SophiaTheme(
+        colors: k,
+        isDark: dark,
+        child: child ?? const SizedBox.shrink(),
+      ),
+      home: _surface(k),
+    );
+  }
+
+  Widget _surface(SophiaColors k) {
+    if (!_booted) return ColoredBox(color: k.bg);
+    if (!store.onboarded) {
+      return Container(
+        color: k.bg,
+        child: Onboarding(
+          hasKey: store.hasKey,
+          onConnect: _finishOnboarding,
+          onSkip: () {
+            store.setOnboarded(true);
+            unawaited(_next());
+          },
+        ),
+      );
+    }
+    return Container(
+      color: k.bg,
+      child: SafeArea(
+        child: Column(
+          children: [
+            SophiaBar(pill: reminderPill(store.settings, DateTime.now())),
+            Expanded(child: _body()),
+            SophiaNav(
+              current: _tab,
+              savedCount: store.saved.length,
+              onSelect: (tab) => setState(() => _tab = tab),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body() {
+    switch (_tab) {
+      case SophiaTab.today:
+        final quote = store.current;
+        return QuoteStage(
+          quote: quote,
+          saved: quote != null && store.isSaved(quote),
+          onNext: _busy ? null : _next,
+          onToggleSave: quote == null ? null : () => store.toggleSaved(quote),
+          entranceKey: ValueKey(_entrance),
+        );
+      case SophiaTab.saved:
+        return SavedList(
+          quotes: store.saved,
+          onOpen: (quote) => setState(() {
+            _tab = SophiaTab.today;
+            _entrance = 'saved-${quote.id}';
+          }),
+          onRemove: store.removeSaved,
+        );
+      case SophiaTab.settings:
+        return SettingsScreen(
+          settings: store.settings,
+          keyController: _keyController,
+          keyStatus: _keyStatus,
+          keyBusy: _busy,
+          onSubmitKey: () => _saveKey(_keyController.text),
+          onRemoveKey: _removeKey,
+          onScheme: (scheme) => _update(store.settings.copyWith(scheme: scheme)),
+          onToggleTopic: _toggleTopic,
+          onReminders: (plan) {
+            _update(store.settings.copyWith(reminders: plan));
+            unawaited(_syncReminders());
+          },
+          onRequestReminders: _requestReminders,
+          onWidgetToggle: (widget) => _update(store.settings.copyWith(widget: widget)),
+          onClearSaved: () {
+            for (final quote in [...store.saved]) {
+              unawaited(store.removeSaved(quote));
+            }
+          },
+          remindersEnabled: store.hasKey,
+          remindersGranted: _remindersGranted,
+          scheduled: _scheduled,
+        );
+    }
+  }
+
+  void _toggleTopic(String topic) {
+    final topics = {...store.settings.topics};
+    if (!topics.remove(topic)) topics.add(topic);
+    if (topics.isEmpty) return;
+    _update(store.settings.copyWith(topics: topics));
+  }
+}
