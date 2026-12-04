@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- dark mode is the ink itself, never a derived black -->
+    <color name="widget_bg">#50514F</color>
+    <color name="widget_ink">#FDFFF7</color>
+    <color name="widget_ink_dim">#D4D6CC</color>
+</resources>
