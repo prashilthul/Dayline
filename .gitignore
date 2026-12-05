@@ -49,6 +49,7 @@ app.*.map.json
 # Design and product notes: read locally, never shipped
 AGENT-DESIGN-BRIEF.md
 PLAN.md
+ADB.md
 STORAGE.md
 README.md
 
