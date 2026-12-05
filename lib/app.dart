@@ -177,7 +177,7 @@ class _SophiaAppState extends State<SophiaApp> {
   Widget _surface(SophiaColors k) {
     if (!_booted) return ColoredBox(color: k.bg);
     if (!store.onboarded) {
-      return Container(
+      return Material(
         color: k.bg,
         child: Onboarding(
           hasKey: store.hasKey,
@@ -189,7 +189,7 @@ class _SophiaAppState extends State<SophiaApp> {
         ),
       );
     }
-    return Container(
+    return Material(
       color: k.bg,
       child: SafeArea(
         child: Column(

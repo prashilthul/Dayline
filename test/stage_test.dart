@@ -11,7 +11,7 @@ Widget harness(Widget child) => SophiaTheme(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: Type.material(SophiaColors.light, Brightness.light),
-        home: Scaffold(body: child),
+        home: Material(child: child),
       ),
     );
 
