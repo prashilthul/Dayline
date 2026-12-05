@@ -66,6 +66,4 @@ README.md
 /windows/flutter/ephemeral/
 /macos/Flutter/ephemeral/
 /ios/Flutter/ephemeral/
-/linux/flutter/generated_plugin_registrant.cc
-/linux/flutter/generated_plugins.cmake
 .flutter-plugins
