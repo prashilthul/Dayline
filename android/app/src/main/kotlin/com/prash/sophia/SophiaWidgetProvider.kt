@@ -4,7 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.widget.RemoteViews
-import android.content.Intent
+import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 
 /// 4x2 reading surface on the launcher.
@@ -35,9 +35,10 @@ class SophiaWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_author, byline)
             }
 
-            val launch = Intent(context, MainActivity::class.java)
-                .setAction(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_LAUNCHER)
+            val launch = HomeWidgetLaunchIntent.getActivity(
+                context,
+                MainActivity::class.java,
+            )
             views.setOnClickPendingIntent(R.id.widget_root, launch)
 
             appWidgetManager.updateAppWidget(appWidgetId, views)

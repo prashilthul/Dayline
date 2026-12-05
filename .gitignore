@@ -68,3 +68,6 @@ README.md
 /macos/Flutter/ephemeral/
 /ios/Flutter/ephemeral/
 .flutter-plugins
+
+# Gradle output (the plugin mount writes android/build)
+android/build/
