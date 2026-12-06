@@ -83,6 +83,17 @@ void main() {
   });
 
   group('ReminderPlan', () {
+    test('keeps the window inside the day and open', () {
+      const plan = ReminderPlan(startHour: 8, endHour: 22);
+      expect(plan.copyWith(startHour: -3).startHour, 0);
+      expect(plan.copyWith(endHour: 30).endHour, 24);
+      final pushed = plan.copyWith(startHour: 22);
+      expect((pushed.startHour, pushed.endHour), (22, 23));
+      final pulled = plan.copyWith(endHour: 8);
+      expect((pulled.startHour, pulled.endHour), (7, 8));
+      expect(plan.copyWith(perDay: 0).timesFor(DateTime(2026, 3, 14)), isEmpty);
+    });
+
     test('rolls the same times for the same day', () {
       const plan = ReminderPlan();
       final day = DateTime(2026, 3, 14);

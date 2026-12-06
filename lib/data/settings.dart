@@ -21,15 +21,23 @@ class ReminderPlan {
   final int endHour;
   final bool random;
 
-  static const int minPerDay = 1;
+  /// Zero is "reminders off": the plan keeps its window for when they return.
+  static const int minPerDay = 0;
   static const int maxPerDay = 6;
 
-  ReminderPlan copyWith({int? perDay, int? startHour, int? endHour, bool? random}) => ReminderPlan(
-        perDay: (perDay ?? this.perDay).clamp(minPerDay, maxPerDay),
-        startHour: startHour ?? this.startHour,
-        endHour: endHour ?? this.endHour,
-        random: random ?? this.random,
-      );
+  /// Hours stay inside the day and the window never closes on itself.
+  ReminderPlan copyWith({int? perDay, int? startHour, int? endHour, bool? random}) {
+    var start = (startHour ?? this.startHour).clamp(0, 23);
+    var end = (endHour ?? this.endHour).clamp(1, 24);
+    // The hour being moved pushes the other one along instead of crossing it.
+    if (start >= end) endHour != null ? start = end - 1 : end = start + 1;
+    return ReminderPlan(
+      perDay: (perDay ?? this.perDay).clamp(minPerDay, maxPerDay),
+      startHour: start,
+      endHour: end,
+      random: random ?? this.random,
+    );
+  }
 
   /// Ordered, de-duplicated minutes since midnight for a given local day.
   List<DateTime> timesFor(DateTime day) {
