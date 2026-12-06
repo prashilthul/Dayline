@@ -129,6 +129,56 @@ class _SaveQuadrant extends StatelessWidget {
   }
 }
 
+/// The flow's one action, for screens that have no save quadrant to fold in.
+class ActionBar extends StatelessWidget {
+  const ActionBar({super.key, required this.label, required this.onPressed, this.hint = '↵'});
+
+  final String label;
+  final String hint;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    final enabled = onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: InkWell(
+        onTap: onPressed,
+        child: Container(
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: Space.x4),
+          decoration: BoxDecoration(
+            color: enabled ? k.btn : k.btn.withValues(alpha: 0.45),
+            borderRadius: BorderRadius.circular(Space.radius),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Type.action(k.btnInk),
+                ),
+              ),
+              Container(
+                width: 24,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: k.keyBg, borderRadius: BorderRadius.circular(2)),
+                child: Text(hint, style: Type.key(k.keyInk)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Section label used by settings groups and the saved list.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.trailing});

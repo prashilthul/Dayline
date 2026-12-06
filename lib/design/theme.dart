@@ -39,6 +39,17 @@ abstract final class Type {
   static TextStyle heading(Color c) =>
       _base(size: 22, weight: FontWeight.w700, color: c, height: 1.2, tracking: -0.4);
 
+  /// The display line that carries an onboarding step. Sized in steps so a
+  /// long step still centres on one screen.
+  static TextStyle display(Color c, {double size = 34}) =>
+      _base(size: size, weight: FontWeight.w700, color: c, height: 1.18, tracking: -1.1);
+
+  static double displaySize(String text) {
+    if (text.length > 62) return 26;
+    if (text.length > 40) return 29;
+    return 34;
+  }
+
   static TextStyle body(Color c) =>
       _base(size: 13, weight: FontWeight.w400, color: c, height: 1.55, tracking: -0.1);
 
