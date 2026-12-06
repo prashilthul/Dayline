@@ -39,8 +39,12 @@ class QuotesApi {
   final Duration timeout;
 
   Future<Quote> random({required String key, String? topic}) {
-    final filter = topic == null ? '' : '&categories=$topic';
-    return _one(Uri.parse('$host/v2/randomquotes?limit=1$filter'), key);
+    // No `limit`: it is premium-only and answers free keys with a 400. The
+    // endpoint returns a single quote by default.
+    return _one(
+      Uri.parse('$host/v2/randomquotes').replace(queryParameters: topic == null ? null : {'categories': topic}),
+      key,
+    );
   }
 
   Future<Quote> quoteOfTheDay({required String key}) =>

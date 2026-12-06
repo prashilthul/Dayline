@@ -1,11 +1,28 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sophia/data/quotes_api.dart';
 import 'package:sophia/data/settings.dart';
 import 'package:sophia/data/quote.dart';
 
 void main() {
+  test('asks for a random quote the way a free key is allowed to', () async {
+    late Uri asked;
+    final api = QuotesApi(
+      client: MockClient((request) async {
+        asked = request.url;
+        return http.Response(jsonEncode([{'quote': 'Stay.', 'author': 'Someone'}]), 200);
+      }),
+    );
+    final quote = await api.random(key: 'k', topic: 'wisdom');
+    expect(quote.text, 'Stay.');
+    expect(asked.queryParameters, {'categories': 'wisdom'});
+    await api.random(key: 'k');
+    expect(asked.hasQuery, isFalse);
+  });
+
   group('parseQuotes', () {
     test('reads the bare list shape', () {
       final quotes = parseQuotes(jsonEncode([
