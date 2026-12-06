@@ -34,9 +34,9 @@ void main() {
 
     expect(find.text('The unexamined life is not worth living.'), findsOneWidget);
     expect(find.text('— Socrates'), findsOneWidget);
-    expect(find.text('new quote'), findsOneWidget);
+    expect(find.text('NEW QUOTE'), findsOneWidget);
 
-    await tester.tap(find.text('new quote'));
+    await tester.tap(find.text('NEW QUOTE'));
     expect(advanced, 1);
     expect(saved, isFalse);
   });

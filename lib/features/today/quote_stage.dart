@@ -8,8 +8,9 @@ import '../../design/tokens.dart';
 
 /// The reading surface: one quote, one primary action.
 ///
-/// The topic, the provider id and the work title are deliberately absent so
-/// nothing competes with the sentence.
+/// The quote answers the same gestures as onboarding: swipe it away for the
+/// next one, double-tap it to keep it. The buttons below do the same for
+/// anyone who does not swipe.
 class QuoteStage extends StatelessWidget {
   const QuoteStage({
     super.key,
@@ -30,41 +31,57 @@ class QuoteStage extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = quote;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.x4, Space.gutter, Space.x4),
+      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.x2, Space.gutter, Space.x4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final height = constraints.maxHeight;
-                  return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: Space.measure),
-                  child: current == null
-                      ? const _LoadingLines()
-                      : WordRise(
-                          key: entranceKey,
-                          child: _QuoteBody(
-                            quote: current,
-                            size: Type.quoteSize(current.text, available: height),
-                          ),
-                        ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: onToggleSave,
+              onHorizontalDragEnd: (details) {
+                if ((details.primaryVelocity ?? 0) < -250) onNext?.call();
+              },
+              child: Semantics(
+                liveRegion: true,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: Space.measure),
+                      child: current == null
+                          ? const _LoadingLines()
+                          : KeyedSubtree(
+                              key: entranceKey,
+                              child: _QuoteBody(
+                                quote: current,
+                                size: Type.quoteSize(current.text, available: constraints.maxHeight),
+                              ),
+                            ),
+                    ),
+                  ),
                 ),
-              );
-                },
               ),
             ),
           ),
           const SizedBox(height: Space.x4),
           Center(
-            child: ActionBlock(
-              label: 'new quote',
-              onPressed: onNext,
-              onToggleSave: onToggleSave,
-              saved: saved,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Space.measure),
+              child: Row(
+                children: [
+                  IconToggle(
+                    on: saved,
+                    onTap: onToggleSave,
+                    icon: Icons.bookmark_border_rounded,
+                    iconOn: Icons.bookmark_rounded,
+                    label: saved ? 'Saved, tap to remove' : 'Save this quote',
+                  ),
+                  const SizedBox(width: Space.x3),
+                  Expanded(
+                    child: PrimaryButton(label: 'new quote', icon: Icons.arrow_forward_rounded, onPressed: onNext),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -86,27 +103,38 @@ class _QuoteBody extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: Space.x3),
-          child: Text(
-            '“',
-            style: TextStyle(
-              fontFamily: Type.family,
-              fontSize: 30,
-              height: 1,
-              fontWeight: FontWeight.w700,
-              color: k.accent,
-            ),
-          ),
+        FocusIn(
+          duration: const Duration(milliseconds: 600),
+          child: Text('“', style: Type.mono(k.accent, size: 48).copyWith(height: 0.8)),
         ),
+        const SizedBox(height: Space.x4),
         Flexible(
           child: SingleChildScrollView(
             physics: const ClampingScrollPhysics(),
-            child: Text(quote.text, style: Type.quote(k.ink, size)),
+            child: FocusIn(
+              delay: const Duration(milliseconds: 150),
+              duration: const Duration(milliseconds: 1100),
+              blur: 14,
+              child: Text(quote.text, style: Type.quote(k.ink, size)),
+            ),
           ),
         ),
-        const SizedBox(height: Space.x5),
-        Text(quote.attribution, style: Type.author(k.ink2)),
+        const SizedBox(height: Space.x6),
+        FocusIn(
+          delay: const Duration(milliseconds: 900),
+          duration: const Duration(milliseconds: 700),
+          blur: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(quote.attribution, style: Type.author(k.ink2)),
+              if (quote.source != null) ...[
+                const SizedBox(height: Space.x1),
+                Text(quote.source!, style: Type.caption(k.ink3)),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -129,10 +157,7 @@ class _LoadingLines extends StatelessWidget {
               widthFactor: width,
               child: Container(
                 height: 14,
-                decoration: BoxDecoration(
-                  color: k.ink3.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(Space.radius),
-                ),
+                decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(4)),
               ),
             ),
           ),

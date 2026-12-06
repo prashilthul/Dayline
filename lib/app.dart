@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/quote_service.dart';
@@ -93,7 +94,8 @@ class _SophiaAppState extends State<SophiaApp> {
     }
   }
 
-  Future<void> _saveKey(String raw) async {
+  /// Returns the refusal, or null when the key read a quote.
+  Future<ApiException?> _saveKey(String raw) async {
     final key = raw.trim();
     setState(() {
       _busy = true;
@@ -109,19 +111,24 @@ class _SophiaAppState extends State<SophiaApp> {
         _entrance = quote.id;
       });
       await _syncReminders();
-    } on ApiException {
+      return null;
+    } on ApiException catch (error) {
       // A rejected key is still stored so the reader keeps an offline set;
       // the field reports the rejection until the next good key arrives.
       await _secrets.writeApiKey(key);
       store.setHasKey(true);
       setState(() => _keyStatus = KeyStatus.rejected);
+      return error;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _finishOnboarding(String key) async {
-    await _saveKey(key);
+    final error = await _saveKey(key);
+    // A refused key keeps the reader on the key card; no connection lets them
+    // in with the key stored, to be checked on the next quote.
+    if (error != null && error.failure != ApiFailure.network) throw error;
     store.setOnboarded(true);
     if (store.current == null) await _next();
   }
@@ -165,10 +172,20 @@ class _SophiaAppState extends State<SophiaApp> {
       debugShowCheckedModeBanner: false,
       title: 'sophia',
       theme: Type.material(k, dark ? Brightness.dark : Brightness.light),
-      builder: (context, child) => SophiaTheme(
-        colors: k,
-        isDark: dark,
-        child: child ?? const SizedBox.shrink(),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: k.bg,
+          statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: k.bg,
+          systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: SophiaTheme(
+          colors: k,
+          isDark: dark,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
       home: _surface(k),
     );
@@ -194,7 +211,7 @@ class _SophiaAppState extends State<SophiaApp> {
       child: SafeArea(
         child: Column(
           children: [
-            SophiaBar(pill: reminderPill(store.settings, DateTime.now())),
+            SophiaBar(pill: _scheduled > 0 ? reminderPill(store.settings, DateTime.now()) : null),
             Expanded(child: _body()),
             SophiaNav(
               current: _tab,
@@ -221,11 +238,15 @@ class _SophiaAppState extends State<SophiaApp> {
       case SophiaTab.saved:
         return SavedList(
           quotes: store.saved,
-          onOpen: (quote) => setState(() {
-            _tab = SophiaTab.today;
-            _entrance = 'saved-${quote.id}';
-          }),
+          onOpen: (quote) {
+            unawaited(store.showQuote(quote));
+            setState(() {
+              _tab = SophiaTab.today;
+              _entrance = 'saved-${quote.id}';
+            });
+          },
           onRemove: store.removeSaved,
+          onRestore: store.toggleSaved,
         );
       case SophiaTab.settings:
         return SettingsScreen(
