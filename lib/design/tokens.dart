@@ -113,4 +113,7 @@ abstract final class Motion {
   static const Duration change = Duration(milliseconds: 180);
   static const Duration route = Duration(milliseconds: 260);
   static const Duration entrance = Duration(milliseconds: 420);
+
+  /// One onboarding card turning over.
+  static const Duration turn = Duration(milliseconds: 320);
 }
