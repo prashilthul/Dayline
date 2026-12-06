@@ -41,17 +41,20 @@ abstract final class Type {
 
   /// The display line that carries an onboarding step. Sized in steps so a
   /// long step still centres on one screen.
-  static TextStyle display(Color c, {double size = 34}) =>
-      _base(size: size, weight: FontWeight.w700, color: c, height: 1.18, tracking: -1.1);
+  static TextStyle display(Color c, {double size = 28}) =>
+      _base(size: size, weight: FontWeight.w700, color: c, height: 1.22, tracking: -0.8);
 
   static double displaySize(String text) {
-    if (text.length > 62) return 26;
-    if (text.length > 40) return 29;
-    return 34;
+    if (text.length > 40) return 24;
+    if (text.length > 26) return 26;
+    return 28;
   }
 
   static TextStyle body(Color c) =>
       _base(size: 13, weight: FontWeight.w400, color: c, height: 1.55, tracking: -0.1);
+
+  static TextStyle caption(Color c) =>
+      _base(size: 11, weight: FontWeight.w400, color: c, height: 1.45, tracking: 0);
 
   static TextStyle label(Color c) =>
       _base(size: 9.5, weight: FontWeight.w700, color: c, height: 1, tracking: 1.4);
@@ -88,7 +91,7 @@ abstract final class Type {
       onPrimary: k.btnInk,
       secondary: k.accent,
       onSecondary: k.keyInk,
-      error: const Color(0xFFB4473C),
+      error: k.error,
       onError: const Color(0xFFFDFFF7),
       surface: k.bg,
       onSurface: k.ink,

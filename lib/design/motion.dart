@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/widgets.dart';
 
@@ -23,31 +24,29 @@ class QuoteChange extends StatelessWidget {
   }
 }
 
-/// Entrance: the quote words rise into place once, in reading order.
-class WordRise extends StatefulWidget {
-  const WordRise({super.key, required this.child, this.enabled = true});
+/// Entrance: a focus pull. The child starts soft, slightly large and faint,
+/// and sharpens into place once, like a lens finding the subject.
+class FocusIn extends StatefulWidget {
+  const FocusIn({
+    super.key,
+    required this.child,
+    this.delay = Duration.zero,
+    this.duration = const Duration(milliseconds: 900),
+    this.blur = 10,
+  });
 
   final Widget child;
-  final bool enabled;
+  final Duration delay;
+  final Duration duration;
+  final double blur;
 
   @override
-  State<WordRise> createState() => _WordRiseState();
+  State<FocusIn> createState() => _FocusInState();
 }
 
-class _WordRiseState extends State<WordRise> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.enabled) _c.forward();
-  }
-
-  @override
-  void didUpdateWidget(covariant WordRise oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.child.key != oldWidget.child.key) _c.forward(from: 0);
-  }
+class _FocusInState extends State<FocusIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: widget.delay + widget.duration)..forward();
 
   @override
   void dispose() {
@@ -59,18 +58,28 @@ class _WordRiseState extends State<WordRise> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduce) return widget.child;
+    final total = (widget.delay + widget.duration).inMilliseconds;
+    final curve = CurvedAnimation(
+      parent: _c,
+      curve: Interval(total == 0 ? 0 : widget.delay.inMilliseconds / total, 1, curve: Curves.easeOutCubic),
+    );
     return AnimatedBuilder(
-      animation: _c,
-      builder: (context, child) {
-        final t = Curves.easeOutCubic.transform(_c.value);
-        return Opacity(
-          opacity: math.min(1, t * 1.4),
-          child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: child),
-        );
-      },
+      animation: curve,
+      builder: (context, child) => _focus(curve.value, widget.blur, child!),
       child: widget.child,
     );
   }
+}
+
+/// One frame of a focus pull: 0 is soft and faint, 1 is sharp and still.
+Widget _focus(double t, double blur, Widget child) {
+  final sigma = blur * (1 - t);
+  final faded = Opacity(
+    opacity: t.clamp(0.0, 1.0),
+    child: Transform.scale(scale: 1 + 0.03 * (1 - t), child: child),
+  );
+  if (sigma < 0.05) return faded;
+  return ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: faded);
 }
 
 /// Entrance for display type. The sentence is the unit, so the words arrive in
@@ -82,8 +91,8 @@ class StaggerText extends StatefulWidget {
     required this.text,
     required this.style,
     this.delay = Duration.zero,
-    this.stagger = const Duration(milliseconds: 55),
-    this.wordDuration = const Duration(milliseconds: 460),
+    this.stagger = const Duration(milliseconds: 90),
+    this.wordDuration = const Duration(milliseconds: 760),
   });
 
   final String text;
@@ -166,9 +175,9 @@ class _Word extends StatelessWidget {
     );
     return AnimatedBuilder(
       animation: curve,
-      builder: (context, child) => Opacity(
-        opacity: curve.value.clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, lift * (1 - curve.value)), child: child),
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, lift * (1 - curve.value)),
+        child: _focus(curve.value, 8, child!),
       ),
       child: Text(word, style: style),
     );

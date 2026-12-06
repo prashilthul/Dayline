@@ -16,42 +16,57 @@ class SophiaBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = SophiaTheme.colorsOf(context);
-    return Container(
-      height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: k.line))),
-      child: Row(
-        children: [
-          Text('sophia', style: TextStyle(fontFamily: Type.family, fontSize: 12.5, fontWeight: FontWeight.w700, color: k.ink, letterSpacing: 0.3)),
-          Container(
-            width: 7,
-            height: 14,
-            margin: const EdgeInsets.only(left: 6),
-            color: k.accent,
-          ),
-          const Spacer(),
-          if (pill != null)
-            Semantics(
-              label: 'Reminders: $pill',
-              child: Container(
-                height: 26,
-                padding: const EdgeInsets.symmetric(horizontal: Space.x2),
-                decoration: BoxDecoration(color: k.pill, borderRadius: BorderRadius.circular(Space.radius)),
-                child: Row(
-                  children: [
-                    Container(width: 6, height: 6, decoration: BoxDecoration(color: k.live, shape: BoxShape.circle)),
-                    const SizedBox(width: 6),
-                    Text(pill!, style: Type.label(k.pillInk)),
-                  ],
+    return SizedBox(
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+        child: Row(
+          children: [
+            const BrandMark(),
+            const Spacer(),
+            if (pill != null)
+              Semantics(
+                label: 'Reminders: $pill',
+                excludeSemantics: true,
+                child: Container(
+                  height: 28,
+                  padding: const EdgeInsets.symmetric(horizontal: Space.x3),
+                  decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(14)),
+                  child: Row(
+                    children: [
+                      Container(width: 6, height: 6, decoration: BoxDecoration(color: k.live, shape: BoxShape.circle)),
+                      const SizedBox(width: Space.x2),
+                      Text(pill!, style: Type.mono(k.ink2, size: 10, weight: FontWeight.w400)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
+/// The word and the lavender cursor block, the same wherever the brand shows.
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('sophia', style: Type.mono(k.ink, size: 12.5).copyWith(letterSpacing: 0.3)),
+        Container(width: 7, height: 14, margin: const EdgeInsets.only(left: 6), color: k.accent),
+      ],
+    );
+  }
+}
+
+/// Three destinations, icon over label. The active one is ink with a short
+/// lavender bar above it, the same mark the onboarding progress uses.
 class SophiaNav extends StatelessWidget {
   const SophiaNav({super.key, required this.current, required this.onSelect, this.savedCount = 0});
 
@@ -59,18 +74,17 @@ class SophiaNav extends StatelessWidget {
   final ValueChanged<SophiaTab> onSelect;
   final int savedCount;
 
-  static const Map<SophiaTab, String> _labels = {
-    SophiaTab.today: 'today',
-    SophiaTab.saved: 'saved',
-    SophiaTab.settings: 'settings',
+  static const Map<SophiaTab, (String, IconData, IconData)> _items = {
+    SophiaTab.today: ('today', Icons.format_quote_outlined, Icons.format_quote_rounded),
+    SophiaTab.saved: ('saved', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
+    SophiaTab.settings: ('settings', Icons.tune_outlined, Icons.tune_rounded),
   };
 
   @override
   Widget build(BuildContext context) {
     final k = SophiaTheme.colorsOf(context);
-    return Container(
-      height: 58,
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: k.line))),
+    return SizedBox(
+      height: 68,
       child: Row(
         children: [
           for (final tab in SophiaTab.values)
@@ -78,36 +92,36 @@ class SophiaNav extends StatelessWidget {
               child: Semantics(
                 selected: current == tab,
                 button: true,
+                label: tab == SophiaTab.saved && savedCount > 0
+                    ? '${_items[tab]!.$1}, $savedCount quotes'
+                    : _items[tab]!.$1,
+                excludeSemantics: true,
                 child: InkWell(
                   onTap: () => onSelect(tab),
-                  child: AnimatedContainer(
-                    duration: Motion.route,
-                    curve: Curves.easeOut,
-                    color: current == tab ? k.band : Colors.transparent,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        if (current == tab)
-                          Positioned(
-                            top: 0,
-                            child: Container(width: 22, height: 2, color: k.accentInk),
-                          ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _labels[tab]!.toUpperCase(),
-                              style: Type.label(current == tab ? k.ink : k.ink3),
-                            ),
-                            if (tab == SophiaTab.saved && savedCount > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: Space.x1),
-                                child: Text('$savedCount', style: Type.mono(current == tab ? k.ink2 : k.ink3, size: 8)),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: Motion.route,
+                        curve: Curves.easeOutCubic,
+                        width: current == tab ? 20 : 0,
+                        height: 3,
+                        decoration: BoxDecoration(color: k.accent, borderRadius: BorderRadius.circular(2)),
+                      ),
+                      const SizedBox(height: Space.x2),
+                      Icon(
+                        current == tab ? _items[tab]!.$3 : _items[tab]!.$2,
+                        size: 22,
+                        color: current == tab ? k.ink : k.ink3,
+                      ),
+                      const SizedBox(height: Space.x1),
+                      Text(
+                        tab == SophiaTab.saved && savedCount > 0
+                            ? '${_items[tab]!.$1.toUpperCase()} $savedCount'
+                            : _items[tab]!.$1.toUpperCase(),
+                        style: Type.label(current == tab ? k.ink : k.ink3),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -121,8 +135,7 @@ class SophiaNav extends StatelessWidget {
 String? reminderPill(SophiaSettings settings, DateTime now) {
   if (settings.reminders.perDay == 0) return null;
   final plan = settings.reminders;
-  final from = DateTime.now();
-  final today = DateTime(from.year, from.month, from.day);
+  final today = DateTime(now.year, now.month, now.day);
   final upcoming = plan.timesFor(now).where((time) => time.isAfter(now)).toList();
   if (upcoming.isEmpty) {
     final tomorrow = plan.timesFor(today.add(const Duration(days: 1)));

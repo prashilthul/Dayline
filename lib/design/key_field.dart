@@ -12,6 +12,7 @@ class KeyField extends StatelessWidget {
     required this.onSubmit,
     required this.status,
     this.busy = false,
+    this.message,
   });
 
   final TextEditingController controller;
@@ -19,23 +20,27 @@ class KeyField extends StatelessWidget {
   final KeyStatus status;
   final bool busy;
 
+  /// Replaces the status line, for a reason the status alone cannot give.
+  final String? message;
+
   @override
   Widget build(BuildContext context) {
     final k = SophiaTheme.colorsOf(context);
     final borderColor = switch (status) {
-      KeyStatus.rejected => const Color(0xFFB4473C),
+      KeyStatus.rejected => k.error,
       KeyStatus.stored => k.live,
-      _ => k.line,
+      _ => Colors.transparent,
     };
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: borderColor),
+            color: k.surface,
+            border: Border.all(color: borderColor, width: 1.5),
             borderRadius: BorderRadius.circular(Space.radius),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x1),
+          padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x3),
           child: TextField(
             controller: controller,
             autocorrect: false,
@@ -54,12 +59,21 @@ class KeyField extends StatelessWidget {
               border: InputBorder.none,
               isDense: true,
               hintText: 'paste your api ninjas key',
-              hintStyle: TextStyle(fontFamily: Type.family, fontSize: 13, color: k.ink3),
+              hintStyle: TextStyle(fontFamily: Type.family, fontSize: 13, letterSpacing: 0.6, color: k.ink3),
             ),
           ),
         ),
         const SizedBox(height: Space.x2),
-        Text(_copy(status, busy), style: Type.label(status == KeyStatus.rejected ? const Color(0xFFB4473C) : k.ink3)),
+        Padding(
+          padding: const EdgeInsets.only(left: Space.x1),
+          child: Semantics(
+          liveRegion: true,
+          child: Text(
+            busy ? _copy(status, busy) : (message ?? _copy(status, busy)),
+            style: Type.label(status == KeyStatus.rejected ? k.error : k.ink3),
+          ),
+        ),
+        ),
       ],
     );
   }

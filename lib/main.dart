@@ -24,6 +24,9 @@ Future<void> main() async {
   final reminders = ReminderService();
   if (!preview) unawaited(reminders.ensureReady());
 
+  // Draw behind both system bars so the paper runs to the edges; the app
+  // repaints the bars to match the theme through an AnnotatedRegion.
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   final k = _initialColors(store.settings);
   SystemChrome.setSystemUIOverlayStyle(
     SystemUiOverlayStyle(

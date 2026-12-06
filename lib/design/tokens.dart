@@ -21,6 +21,7 @@ class SophiaColors {
     required this.band,
     required this.pill,
     required this.pillInk,
+    required this.error,
   });
 
   final Color bg;
@@ -49,7 +50,17 @@ class SophiaColors {
   final Color pill;
   final Color pillInk;
 
+  /// Rejected input. Paired with copy, never colour alone.
+  final Color error;
+
+  /// Grouped rows and quiet controls: the page, one step towards the ink.
+  Color get surface => Color.lerp(bg, ink, 0.05)!;
+
+  /// Text and icons sitting on the lavender accent, in either mode.
+  Color get onAccent => const Color(0xFF2C2850);
+
   /// paper #FDFFF7, ink #50514F, lavender #B4ADEA, green #59FFA0.
+  /// Dark mode sits on a deeper charcoal, #2A2B29.
   static const light = SophiaColors(
     bg: Color(0xFFFDFFF7),
     ink: Color(0xFF50514F),
@@ -68,10 +79,11 @@ class SophiaColors {
     band: Color(0x4DB4ADEA),
     pill: Color(0x5959FFA0),
     pillInk: Color(0xFF2F3A32),
+    error: Color(0xFFB4473C),
   );
 
   static const dark = SophiaColors(
-    bg: Color(0xFF50514F),
+    bg: Color(0xFF2A2B29),
     ink: Color(0xFFFDFFF7),
     ink2: Color(0xFFE4E6DC),
     ink3: Color(0xFFD4D6CC),
@@ -88,6 +100,7 @@ class SophiaColors {
     band: Color(0x52B4ADEA),
     pill: Color(0x4D59FFA0),
     pillInk: Color(0xFFFDFFF7),
+    error: Color(0xFFFFB4A8),
   );
 }
 
@@ -104,7 +117,8 @@ abstract final class Space {
   /// Page gutter on the reading surface.
   static const double gutter = 22;
   static const double measure = 336;
-  static const double radius = 2;
+  /// One radius for every surface and control.
+  static const double radius = 12;
 }
 
 /// Motion budget. Motion explains change, it never decorates.
@@ -115,5 +129,5 @@ abstract final class Motion {
   static const Duration entrance = Duration(milliseconds: 420);
 
   /// One onboarding card turning over.
-  static const Duration turn = Duration(milliseconds: 320);
+  static const Duration turn = Duration(milliseconds: 620);
 }

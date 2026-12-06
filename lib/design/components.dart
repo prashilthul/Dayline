@@ -3,138 +3,12 @@ import 'package:material_ui/material_ui.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
-/// The one primary action. A full-bleed block whose left side advances the
-/// quote and whose right side is the save toggle. Two targets, one control,
-/// no extra rows of buttons.
-class ActionBlock extends StatelessWidget {
-  const ActionBlock({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    required this.onToggleSave,
-    required this.saved,
-    this.hint = '↵',
-  });
+/// The one primary action on a screen: green, full height, a verb.
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({super.key, required this.label, required this.onPressed, this.icon});
 
   final String label;
-  final String hint;
-  final VoidCallback? onPressed;
-  final VoidCallback? onToggleSave;
-  final bool saved;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
-    final enabled = onPressed != null;
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 300),
-      height: 60,
-      decoration: BoxDecoration(
-        color: enabled ? k.btn : k.btn.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(Space.radius),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: label,
-              child: InkWell(
-                onTap: enabled ? onPressed : null,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: Space.x4, right: 58),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Type.action(k.btnInk),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 18, left: Space.x2),
-                        child: _Key(hint: hint, on: k.keyBg, ink: k.keyInk),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          _SaveQuadrant(saved: saved, onTap: onToggleSave, colors: k),
-        ],
-      ),
-    );
-  }
-}
-
-class _Key extends StatelessWidget {
-  const _Key({required this.hint, required this.on, required this.ink});
-
-  final String hint;
-  final Color on;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 22,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: on, borderRadius: BorderRadius.circular(2)),
-      child: Text(hint, style: Type.key(ink)),
-    );
-  }
-}
-
-class _SaveQuadrant extends StatelessWidget {
-  const _SaveQuadrant({required this.saved, required this.onTap, required this.colors});
-
-  final bool saved;
-  final VoidCallback? onTap;
-  final SophiaColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      toggled: saved,
-      label: saved ? 'Saved, tap to remove' : 'Save this quote',
-      child: InkWell(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: Motion.quick,
-          width: 46,
-          height: double.infinity,
-          alignment: Alignment.center,
-          color: saved ? colors.live : colors.btnInk.withValues(alpha: 0.08),
-          child: AnimatedContainer(
-            duration: Motion.quick,
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: saved ? colors.btnInk : colors.btnInk.withValues(alpha: 0.55),
-              ),
-              color: saved ? colors.btnInk : Colors.transparent,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The flow's one action, for screens that have no save quadrant to fold in.
-class ActionBar extends StatelessWidget {
-  const ActionBar({super.key, required this.label, required this.onPressed, this.hint = '↵'});
-
-  final String label;
-  final String hint;
+  final IconData? icon;
   final VoidCallback? onPressed;
 
   @override
@@ -145,33 +19,25 @@ class ActionBar extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
-      child: InkWell(
-        onTap: onPressed,
-        child: Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: Space.x4),
-          decoration: BoxDecoration(
-            color: enabled ? k.btn : k.btn.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(Space.radius),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Type.action(k.btnInk),
-                ),
-              ),
-              Container(
-                width: 24,
-                height: 22,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: k.keyBg, borderRadius: BorderRadius.circular(2)),
-                child: Text(hint, style: Type.key(k.keyInk)),
-              ),
-            ],
+      excludeSemantics: true,
+      child: Material(
+        color: enabled ? k.btn : k.btn.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(Space.radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 20, color: k.btnInk),
+                  const SizedBox(width: Space.x2),
+                ],
+                Text(label.toUpperCase(), style: Type.action(k.btnInk)),
+              ],
+            ),
           ),
         ),
       ),
@@ -179,7 +45,89 @@ class ActionBar extends StatelessWidget {
   }
 }
 
-/// Section label used by settings groups and the saved list.
+/// A square icon toggle that sits beside the primary action. Lavender when
+/// on, the selection colour, so green stays the one primary action.
+class IconToggle extends StatelessWidget {
+  const IconToggle({
+    super.key,
+    required this.on,
+    required this.onTap,
+    required this.icon,
+    required this.iconOn,
+    required this.label,
+  });
+
+  final bool on;
+  final VoidCallback? onTap;
+  final IconData icon;
+  final IconData iconOn;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    return Semantics(
+      button: true,
+      toggled: on,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: on ? k.accent : k.surface,
+        borderRadius: BorderRadius.circular(Space.radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 56,
+            height: 56,
+            child: AnimatedSwitcher(
+              duration: Motion.change,
+              transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+              child: Icon(
+                on ? iconOn : icon,
+                key: ValueKey(on),
+                size: 22,
+                color: on ? k.onAccent : k.ink2,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Screen title for the list screens, with an optional quiet count.
+class ScreenTitle extends StatelessWidget {
+  const ScreenTitle(this.text, {super.key, this.trailing});
+
+  final String text;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.x6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(text, style: Type.heading(k.ink)),
+          if (trailing != null) ...[
+            const SizedBox(width: Space.x2),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text(trailing!, style: Type.mono(k.ink3, size: 11, weight: FontWeight.w400)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Section label above a group.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.trailing});
 
@@ -190,11 +138,182 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = SophiaTheme.colorsOf(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.x3),
+      padding: const EdgeInsets.fromLTRB(Space.x1, 0, Space.x1, Space.x3),
       child: Row(
         children: [
           Expanded(child: Text(text.toUpperCase(), style: Type.label(k.ink3))),
           ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+/// Rows that belong together, on one quiet surface, split by hairlines.
+class Group extends StatelessWidget {
+  const Group({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    return Material(
+      color: k.surface,
+      borderRadius: BorderRadius.circular(Space.radius),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const Padding(padding: EdgeInsets.only(left: Space.x4), child: Hairline()),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One row in a [Group]: a title, an optional line under it, a control.
+class GroupRow extends StatelessWidget {
+  const GroupRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.danger = false});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(title, style: Type.body(danger ? k.error : k.ink)),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: Type.caption(k.ink3)),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: Space.x3), trailing!],
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
+  }
+}
+
+/// On/off control. Green track when on, matching the primary action.
+class SophiaSwitch extends StatelessWidget {
+  const SophiaSwitch({super.key, required this.value, required this.onChanged, required this.label});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    final enabled = onChanged != null;
+    return Semantics(
+      toggled: value,
+      enabled: enabled,
+      label: label,
+      child: GestureDetector(
+        onTap: enabled ? () => onChanged!(!value) : null,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.4,
+          child: AnimatedContainer(
+            duration: Motion.change,
+            curve: Curves.easeOut,
+            width: 48,
+            height: 28,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: value ? k.btn : k.line,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: AnimatedAlign(
+              duration: Motion.change,
+              curve: Curves.easeOutBack,
+              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: value ? k.btnInk : k.bg),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// − value + with the ends disabled at the bounds.
+class ValueStepper extends StatelessWidget {
+  const ValueStepper({
+    super.key,
+    required this.value,
+    required this.display,
+    required this.onChanged,
+    required this.min,
+    required this.max,
+    required this.label,
+  });
+
+  final int value;
+  final String display;
+  final ValueChanged<int>? onChanged;
+  final int min;
+  final int max;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    Widget end(IconData icon, int next, String name) {
+      final enabled = onChanged != null && next >= min && next <= max;
+      return Semantics(
+        button: true,
+        enabled: enabled,
+        label: '$name $label',
+        child: InkResponse(
+          onTap: enabled ? () => onChanged!(next) : null,
+          radius: 22,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 18, color: enabled ? k.ink : k.ink3.withValues(alpha: 0.4)),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(color: k.bg, borderRadius: BorderRadius.circular(Space.radius)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          end(Icons.remove_rounded, value - 1, 'decrease'),
+          SizedBox(
+            width: 52,
+            child: Text(display, textAlign: TextAlign.center, style: Type.mono(k.ink, size: 13, weight: FontWeight.w700)),
+          ),
+          end(Icons.add_rounded, value + 1, 'increase'),
         ],
       ),
     );
