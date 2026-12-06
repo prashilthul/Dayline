@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/quotes_api.dart';
+import '../../design/components.dart';
 import '../../design/key_field.dart';
 import '../../design/motion.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
+import 'onboarding_art.dart';
 
-/// First run. One card at a time and no button: the sentence is the screen and
-/// a horizontal swipe is the only way forward, so the flow reads as turning a
+/// First run. One card at a time and no button: a drawing, a sentence, and a
+/// horizontal swipe as the only way forward, so the flow reads as turning a
 /// page rather than filling a form.
 class Onboarding extends StatefulWidget {
   const Onboarding({
@@ -17,7 +19,7 @@ class Onboarding extends StatefulWidget {
     required this.hasKey,
   });
 
-  /// Called with a validated key.
+  /// Called with a key; throws [ApiException] when the key is refused.
   final Future<void> Function(String key) onConnect;
   final VoidCallback onSkip;
   final bool hasKey;
@@ -29,112 +31,51 @@ class Onboarding extends StatefulWidget {
 class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateMixin {
   static const List<_Step> _steps = [
     _Step(
+      scene: Scene.quote,
       line: 'one quote, when the day needs one.',
-      detail: 'nine topics, one line at a time. keep what lands.',
+      detail: 'nine topics, one line at a time. tap the dot to keep what lands.',
     ),
     _Step(
+      scene: Scene.day,
       line: 'at random times, a reminder worth opening.',
       detail: 'three a day, at hours you choose. the quote is the reminder.',
     ),
     _Step(
+      scene: Scene.key,
       line: 'one key, and it reads.',
       detail: 'api ninjas keys are free. it is encrypted on this device only.',
     ),
   ];
 
-  /// Runs from -1 (the card before) through 0 (resting) to 1 (the card after),
-  /// so a back swipe is the same animation in the other direction.
-  late final AnimationController _turn = AnimationController(
-    vsync: this,
-    duration: Motion.turn,
-    lowerBound: -1,
-    upperBound: 1,
-    value: 0,
-  );
+  final PageController _pages = PageController();
+
+  /// Nudges the swipe arrow a few times on each card, then lets it rest.
+  late final AnimationController _nudge =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat(count: 3);
 
   final TextEditingController _controller = TextEditingController();
   int _step = 0;
-  bool _touched = false;
   bool _busy = false;
   KeyStatus _status = KeyStatus.empty;
   String? _error;
 
-  bool get _last => _step == _steps.length - 1;
-  bool get _canForward => !_last && !_busy;
-  bool get _canBack => _step > 0 && !_busy;
-
   @override
   void dispose() {
     _controller.dispose();
-    _turn.dispose();
+    _pages.dispose();
+    _nudge.dispose();
     super.dispose();
   }
 
-  // Raw pointers rather than a drag gesture: the key field's own gesture
-  // recognisers would win the arena over the page, so swiping back across the
-  // field would do nothing.
-  int? _pointer;
-  double _pointerStart = 0;
-  double _pageStart = 0;
-  bool _dragging = false;
-
-  void _down(PointerDownEvent event) {
-    if (_busy || _pointer != null) return;
-    _pointer = event.pointer;
-    _pointerStart = event.position.dx;
-    _pageStart = _turn.value;
-    _dragging = false;
-  }
-
-  /// The card follows the finger, so the turn is a move and not an effect.
-  void _move(PointerMoveEvent event) {
-    if (event.pointer != _pointer) return;
-    final dx = event.position.dx - _pointerStart;
-    if (!_dragging && dx.abs() < 10) return;
-    _dragging = true;
-    final width = MediaQuery.sizeOf(context).width;
-    var next = (_pageStart - dx / width).clamp(-1.0, 1.0);
-    if ((next > 0 && !_canForward) || (next < 0 && !_canBack)) next = 0;
-    if (!_touched && next.abs() > 0.02) setState(() => _touched = true);
-    if (next != _turn.value) _turn.value = next;
-  }
-
-  void _release(PointerEvent event) {
-    if (event.pointer != _pointer) return;
-    _pointer = null;
-    if (_dragging) {
-      _dragging = false;
-      _settle();
-    }
-  }
-
-  Future<void> _commit(int direction) async {
-    if ((direction > 0 && !_canForward) || (direction < 0 && !_canBack)) return;
-    final remaining = (direction - _turn.value).abs().clamp(0.0, 1.0);
-    await _turn.animateTo(direction.toDouble(), duration: Motion.turn * remaining);
-    if (!mounted) return;
-    setState(() {
-      _step += direction;
-      _turn.value = 0;
-    });
-  }
-
-  Future<void> _settle() async {
-    final v = _turn.value;
-    if (v > 0.32 && _canForward) {
-      await _commit(1);
-    } else if (v < -0.32 && _canBack) {
-      await _commit(-1);
-    } else {
-      await _turn.animateTo(0, duration: Motion.turn * v.abs());
-    }
-  }
+  /// The page position as a continuous number, so the progress and the
+  /// cards both track the finger rather than jumping when the page lands.
+  double get _position => _pages.hasClients && _pages.position.haveDimensions ? _pages.page ?? 0 : _step.toDouble();
 
   Future<void> _connect() async {
     final key = _controller.text.trim();
     if (key.isEmpty) {
       setState(() {
-        _status = KeyStatus.empty;
+        _status = KeyStatus.rejected;
         _error = 'paste the key, or read offline for now';
       });
       return;
@@ -151,9 +92,7 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
       if (!mounted) return;
       setState(() {
         _status = KeyStatus.rejected;
-        _error = error.failure == ApiFailure.network
-            ? 'network refused the check. save any key and retry later'
-            : error.copy;
+        _error = '${error.copy}. check it and paste again';
       });
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -163,107 +102,85 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final k = SophiaTheme.colorsOf(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.gutter, Space.x4, Space.gutter, Space.x5),
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // A soft pool of light behind the sentence; the edges fall to the page.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.05),
+          radius: 0.9,
+          colors: [Color.lerp(k.bg, k.accent, 0.07)!, k.bg],
+        ),
+      ),
+      child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _StepMark(index: _step, count: _steps.length, colors: k),
             Expanded(
               child: LayoutBuilder(
-                builder: (context, box) => Semantics(
-                  onIncrease: _canForward ? () => _commit(1) : null,
-                  onDecrease: _canBack ? () => _commit(-1) : null,
-                  label: 'onboarding, card ${_step + 1} of ${_steps.length}',
-                  child: Listener(
-                    key: const ValueKey('onboarding-pages'),
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: _down,
-                    onPointerMove: _move,
-                    onPointerUp: _release,
-                    onPointerCancel: _release,
-                    child: AnimatedBuilder(
-                      animation: _turn,
-                      builder: (context, _) => _pages(box.maxWidth, box.maxHeight, k),
-                    ),
+                builder: (context, box) => PageView.builder(
+                  key: const ValueKey('onboarding-pages'),
+                  controller: _pages,
+                  physics: _busy ? const NeverScrollableScrollPhysics() : const BouncingScrollPhysics(),
+                  itemCount: _steps.length,
+                  onPageChanged: (index) {
+                    FocusScope.of(context).unfocus();
+                    setState(() => _step = index);
+                    _nudge.repeat(count: 3);
+                  },
+                  itemBuilder: (context, index) => AnimatedBuilder(
+                    animation: _pages,
+                    builder: (context, card) {
+                      // 0 at rest, 1 a full page away: the card leaving dims
+                      // and sinks back a little while it slides with the finger.
+                      final d = (index - _position).abs().clamp(0.0, 1.0);
+                      return Opacity(
+                        opacity: 1 - d * 0.65,
+                        child: Transform.scale(scale: 1 - d * 0.05, child: card),
+                      );
+                    },
+                    child: _card(index, k, height: box.maxHeight),
                   ),
                 ),
               ),
             ),
+            if (!keyboard)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Space.gutter, Space.x2, Space.gutter, Space.x5),
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_pages, _nudge]),
+                  builder: (context, _) => _Progress(
+                    position: _position,
+                    count: _steps.length,
+                    nudge: _nudge.value,
+                    colors: k,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _pages(double width, double height, SophiaColors k) {
-    final t = _turn.value;
-    final direction = t < 0 ? -1 : 1;
-    final neighbor = _step + direction;
-    final hasNeighbor = t.abs() > 0.001 && neighbor >= 0 && neighbor < _steps.length;
-    final shift = width * 0.2;
-    return Stack(
-      children: [
-        if (hasNeighbor)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: t.abs(),
-                child: Transform.translate(
-                  offset: Offset(direction * shift * (1 - t.abs()), 0),
-                  child: _card(_steps[neighbor], k, height: height, live: false),
-                ),
-              ),
-            ),
-          ),
-        Positioned.fill(
-          child: Opacity(
-            opacity: (1 - t.abs()).clamp(0.0, 1.0),
-            child: Transform.translate(
-              offset: Offset(-shift * t, 0),
-              child: _card(_steps[_step], k, height: height, live: true),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _card(_Step step, SophiaColors k, {required double height, required bool live}) {
+  Widget _card(int index, SophiaColors k, {required double height}) {
+    final step = _steps[index];
+    // With the keyboard up the drawing gives its room to the field.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Space.measure + 40),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  StaggerText(
-                    // Remounts when the card lands, so the words arrive after
-                    // the page has turned rather than during the drag.
-                    key: ValueKey(step.line),
-                    text: step.line,
-                    style: Type.display(k.ink, size: Type.displaySize(step.line)),
-                  ),
-                  const SizedBox(height: Space.x5),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: Space.measure),
-                    child: Text(
-                      step.detail,
-                      textAlign: TextAlign.center,
-                      style: Type.body(k.ink3),
-                    ),
-                  ),
-                  if (live && _last) ..._keyStep(k) else if (live && _step == 0) ..._swipeHint(k),
-                ],
-              ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Space.measure),
+            child: _Scene(
+              step: step,
+              showArt: !keyboard,
+              extra: index == _steps.length - 1 ? _keyStep(k) : const [],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -271,72 +188,187 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
 
   List<Widget> _keyStep(SophiaColors k) => [
     const SizedBox(height: Space.x6),
-    KeyField(controller: _controller, onSubmit: _connect, status: _status, busy: _busy),
-    if (_error != null) ...[
-      const SizedBox(height: Space.x2),
-      Semantics(
-        liveRegion: true,
-        child: Text(_error!, textAlign: TextAlign.center, style: Type.body(k.accentInk)),
-      ),
-    ],
-    const SizedBox(height: Space.x2),
-    Semantics(
-      button: true,
-      child: InkWell(
-        onTap: widget.onSkip,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.x3, vertical: Space.x2),
-          child: Text('read offline for now', style: Type.label(k.ink3)),
-        ),
-      ),
+    KeyField(
+      controller: _controller,
+      onSubmit: _connect,
+      status: _status,
+      busy: _busy,
+      message: _error,
     ),
-  ];
-
-  List<Widget> _swipeHint(SophiaColors k) => [
-    const SizedBox(height: Space.x8),
-    AnimatedOpacity(
-      duration: Motion.route,
-      opacity: _touched ? 0 : 1,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('swipe', style: Type.label(k.ink3)),
-          const SizedBox(width: Space.x1),
-          Text('→', style: Type.label(k.accentInk)),
-        ],
-      ),
+    const SizedBox(height: Space.x5),
+    PrimaryButton(label: _busy ? 'checking' : 'connect', icon: Icons.arrow_forward_rounded, onPressed: _busy ? null : _connect),
+    const SizedBox(height: Space.x2),
+    TextButton(
+      onPressed: _busy ? null : widget.onSkip,
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      child: Text('READ OFFLINE FOR NOW', style: Type.label(k.ink3)),
     ),
   ];
 }
 
-class _Step {
-  const _Step({required this.line, required this.detail});
+/// One card as a short film, about six seconds long, played once:
+/// the lavender block settles, the brush draws the scene stroke by stroke,
+/// the camera eases up off the drawing, and only then does the sentence
+/// arrive, word by word. The detail and any field come last, quietly.
+class _Scene extends StatefulWidget {
+  const _Scene({required this.step, required this.showArt, required this.extra});
 
+  final _Step step;
+  final bool showArt;
+  final List<Widget> extra;
+
+  static const Duration length = Duration(milliseconds: 6200);
+
+  @override
+  State<_Scene> createState() => _SceneState();
+}
+
+class _SceneState extends State<_Scene> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: _Scene.length)..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final k = SophiaTheme.colorsOf(context);
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final step = widget.step;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, sentence) {
+        final t = reduce ? 1.0 : _c.value;
+        double span(double a, double b, [Curve curve = Curves.easeOutCubic]) =>
+            curve.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
+        final arrive = span(0, 0.16);
+        final draw = span(0.08, 0.5, Curves.linear);
+        final camera = span(0.3, 0.52, Curves.easeInOutCubic);
+        final after = span(0.74, 0.94);
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.showArt) ...[
+              ExcludeSemantics(
+                child: Transform.translate(
+                  offset: Offset(0, 64 * (1 - camera)),
+                  child: Transform.scale(
+                    scale: (0.94 + 0.06 * arrive) * (1.08 - 0.08 * camera),
+                    child: Opacity(
+                      opacity: arrive,
+                      child: SizedBox(
+                        width: 280,
+                        child: Illustration(scene: step.scene, progress: draw),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: Space.x8 + Space.x2),
+            ],
+            sentence!,
+            const SizedBox(height: Space.x4),
+            Opacity(
+              opacity: after,
+              child: Transform.translate(
+                offset: Offset(0, 10 * (1 - after)),
+                child: Column(
+                  children: [
+                    Text(step.detail, textAlign: TextAlign.center, style: Type.body(k.ink3)),
+                    ...widget.extra,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      child: StaggerText(
+        text: step.line,
+        delay: widget.showArt ? const Duration(milliseconds: 3000) : Duration.zero,
+        stagger: const Duration(milliseconds: 130),
+        wordDuration: const Duration(milliseconds: 1100),
+        style: Type.display(k.ink, size: Type.displaySize(step.line)),
+      ),
+    );
+  }
+}
+
+class _Step {
+  const _Step({required this.scene, required this.line, required this.detail});
+
+  final Scene scene;
   final String line;
   final String detail;
 }
 
-class _StepMark extends StatelessWidget {
-  const _StepMark({required this.index, required this.count, required this.colors});
+/// Where the reader is, and which way is forward. The marks stretch and
+/// fill with the page position, so dragging halfway shows halfway; the count
+/// and the nudging arrow say the same thing in words.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.position, required this.count, required this.nudge, required this.colors});
 
-  final int index;
+  final double position;
   final int count;
+  final double nudge;
   final SophiaColors colors;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: Motion.route,
-            curve: Curves.easeOut,
-            width: i == index ? 18 : 6,
-            height: 2,
-            margin: const EdgeInsets.only(right: 6),
-            color: i <= index ? colors.accentInk : colors.line,
+    final k = colors;
+    final current = position.round().clamp(0, count - 1);
+    final more = position < count - 1.5;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final push = reduce ? 0.0 : Curves.easeInOut.transform(nudge < 0.5 ? nudge * 2 : 2 - nudge * 2);
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: [
+          Semantics(
+            label: 'step ${current + 1} of $count',
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                for (var i = 0; i < count; i++)
+                  () {
+                    final near = (1 - (position - i).abs()).clamp(0.0, 1.0);
+                    return Container(
+                      width: 8 + 24 * near,
+                      height: 4,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        color: Color.lerp(k.line, k.accent, near),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    );
+                  }(),
+                const SizedBox(width: Space.x2),
+                Text(
+                  '${(current + 1).toString().padLeft(2, '0')} / ${count.toString().padLeft(2, '0')}',
+                  style: Type.mono(k.ink3, size: 10, weight: FontWeight.w400),
+                ),
+              ],
+            ),
           ),
-      ],
+          const Spacer(),
+          AnimatedOpacity(
+            duration: Motion.route,
+            opacity: more ? 1 : 0,
+            child: Row(
+              children: [
+                Text('SWIPE', style: Type.label(k.ink3)),
+                const SizedBox(width: Space.x2),
+                Transform.translate(
+                  offset: Offset(6 * push, 0),
+                  child: Icon(Icons.arrow_forward_rounded, size: 16, color: k.accent),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

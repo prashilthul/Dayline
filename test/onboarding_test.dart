@@ -36,7 +36,7 @@ void main() {
   testWidgets('the first card is a sentence, and it has no button', (tester) async {
     await open(tester);
     expect(find.text('needs'), findsOneWidget);
-    expect(find.byType(ActionBar), findsNothing);
+    expect(find.byType(PrimaryButton), findsNothing);
     expect(find.byType(ElevatedButton), findsNothing);
   });
 
@@ -76,7 +76,8 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('onboarding-pages'))),
     );
-    await gesture.moveBy(const Offset(-140, 0));
+    await gesture.moveBy(const Offset(-20, 0));
+    await gesture.moveBy(const Offset(-180, 0));
     await tester.pump();
     // Both cards are on screen mid-drag: the next one is sliding in.
     expect(find.text('random'), findsOneWidget);
@@ -93,7 +94,7 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(harness(flow()));
-    await tester.pump(const Duration(milliseconds: 90));
+    await tester.pump(const Duration(milliseconds: 3300));
     expect(tester.takeException(), isNull);
     final early = tester
         .widgetList<Opacity>(
