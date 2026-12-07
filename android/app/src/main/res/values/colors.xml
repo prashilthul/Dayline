@@ -5,6 +5,7 @@
     <color name="widget_ink">#50514F</color>
     <color name="widget_ink_dim">#65675F</color>
     <color name="ic_launcher_background">#B4ADEA</color>
+    <color name="widget_accent">#B4ADEA</color>
     <color name="widget_live">#59FFA0</color>
     <color name="widget_live_ink">#2F3A32</color>
 </resources>

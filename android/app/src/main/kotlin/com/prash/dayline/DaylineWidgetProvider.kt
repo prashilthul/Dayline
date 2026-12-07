@@ -26,22 +26,24 @@ import kotlin.random.Random
 /// 5x2 reading surface on the launcher.
 ///
 /// The quote and the palette are written by Flutter through home_widget's
-/// preference bridge, so the widget keeps the app's own theme and the widget
-/// never needs to wake the engine to redraw. The two buttons read and write
-/// the same preferences: `next` walks the cached pool without opening the app,
-/// and the app adopts whatever the widget last showed.
+/// preference bridge, so the widget keeps the app's own theme and never needs
+/// to wake the engine to redraw. Tapping the card opens the app; the one
+/// labelled action walks the cached pool without opening it.
 class DaylineWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        DaylineWidget.showQuote(context)
+        // Launchers never report when a widget page becomes visible, so every
+        // update is treated as an arrival: add, boot, and the refresh the app
+        // sends when it goes to the background.
+        DaylineWidget.reveal(context)
     }
 }
 
-/// The buttons live outside the Flutter engine on purpose: a tap should not
-/// wait for the app to start.
+/// The next action lives outside the Flutter engine on purpose: a tap should
+/// not wait for the app to start.
 class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != DaylineWidget.ACTION_NEXT) return
@@ -59,38 +61,21 @@ object DaylineWidget {
 
     private const val FRAMES = 9
     private const val FRAME_MS = 42L
+    private const val REVEAL_FRAMES = 12
+    private const val REVEAL_MS = 34L
+
+    /// One queue for both animations, so `next` and the arrival reveal cannot
+    /// interleave frames.
+    private val main = Handler(Looper.getMainLooper())
+    private var pendingFinish: (() -> Unit)? = null
 
     fun ids(context: Context): IntArray =
         AppWidgetManager.getInstance(context)
             .getAppWidgetIds(ComponentName(context, DaylineWidgetProvider::class.java))
 
-    /// The settled state: quote, author, buttons.
+    /// The settled state: quote, author, action.
     fun showQuote(context: Context) {
-        val prefs = HomeWidgetPlugin.getData(context)
-        val views = chrome(context, prefs)
-        val text = prefs.getString("quote_text", null)
-        val author = prefs.getString("quote_author", null)
-        val showAuthor = prefs.getBoolean("quote_author_visible", true)
-        val ink = color(prefs.getString("widget_ink", null), R.color.widget_ink)
-        val dim = color(prefs.getString("widget_dim", null), R.color.widget_ink_dim)
-
-        views.setViewVisibility(R.id.widget_loading, View.GONE)
-        views.setViewVisibility(R.id.widget_quote, View.VISIBLE)
-        if (text.isNullOrBlank()) {
-            views.setTextViewText(R.id.widget_quote, context.getString(R.string.widget_placeholder))
-            views.setTextColor(R.id.widget_quote, dim)
-            views.setViewVisibility(R.id.widget_author, View.GONE)
-        } else {
-            views.setTextViewText(R.id.widget_quote, text)
-            views.setTextColor(R.id.widget_quote, ink)
-            if (showAuthor && !author.isNullOrBlank()) {
-                views.setTextViewText(R.id.widget_author, "— $author")
-                views.setViewVisibility(R.id.widget_author, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.widget_author, View.GONE)
-            }
-        }
-        push(context, views)
+        push(context, quoteViews(context, HomeWidgetPlugin.getData(context)))
     }
 
     /// Walk to another quote already on the device. The app picks this up the
@@ -114,26 +99,92 @@ object DaylineWidget {
 
     /// Draw the day-line, then settle on the quote the button chose.
     fun animate(context: Context, done: () -> Unit) {
-        if (ids(context).isEmpty()) {
-            done()
-            return
-        }
-        val handler = Handler(Looper.getMainLooper())
+        cancel()
+        pendingFinish = done
+        if (ids(context).isEmpty()) return finish()
+        val prefs = HomeWidgetPlugin.getData(context)
         var frame = 0
         val step = object : Runnable {
             override fun run() {
                 if (frame > FRAMES) {
                     showQuote(context)
-                    done()
+                    finish()
                     return
                 }
-                val prefs = HomeWidgetPlugin.getData(context)
                 push(context, loading(context, prefs, frame / FRAMES.toFloat()))
                 frame++
-                handler.postDelayed(this, FRAME_MS)
+                main.postDelayed(this, FRAME_MS)
             }
         }
         step.run()
+    }
+
+    /// The arrival reveal: a lavender plate with a green edge lifts off the
+    /// card. Played on any update, with a delay when the app is leaving the
+    /// foreground so the home animation has finished first.
+    fun reveal(context: Context, delayMs: Long = 0) {
+        cancel()
+        if (ids(context).isEmpty()) return
+        val prefs = HomeWidgetPlugin.getData(context)
+        val accent = color(prefs.getString("widget_accent", null), R.color.widget_accent)
+        val live = color(prefs.getString("widget_live", null), R.color.widget_live)
+        for (i in 0..REVEAL_FRAMES) {
+            main.postDelayed({
+                val views = quoteViews(context, prefs)
+                if (i == REVEAL_FRAMES) {
+                    views.setViewVisibility(R.id.widget_reveal, View.GONE)
+                } else {
+                    val t = i / REVEAL_FRAMES.toFloat()
+                    val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+                    views.setViewVisibility(R.id.widget_reveal, View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.widget_reveal,
+                        curtain(accent, live, eased),
+                    )
+                }
+                push(context, views)
+            }, delayMs + i * REVEAL_MS)
+        }
+    }
+
+    private fun cancel() {
+        main.removeCallbacksAndMessages(null)
+        val finish = pendingFinish
+        pendingFinish = null
+        finish?.invoke()
+    }
+
+    private fun finish() {
+        val finish = pendingFinish
+        pendingFinish = null
+        finish?.invoke()
+    }
+
+    private fun quoteViews(context: Context, prefs: SharedPreferences): RemoteViews {
+        val views = chrome(context, prefs)
+        val text = prefs.getString("quote_text", null)
+        val author = prefs.getString("quote_author", null)
+        val showAuthor = prefs.getBoolean("quote_author_visible", true)
+        val ink = color(prefs.getString("widget_ink", null), R.color.widget_ink)
+        val dim = color(prefs.getString("widget_dim", null), R.color.widget_ink_dim)
+
+        views.setViewVisibility(R.id.widget_loading, View.GONE)
+        views.setViewVisibility(R.id.widget_quote, View.VISIBLE)
+        if (text.isNullOrBlank()) {
+            views.setTextViewText(R.id.widget_quote, context.getString(R.string.widget_placeholder))
+            views.setTextColor(R.id.widget_quote, dim)
+            views.setViewVisibility(R.id.widget_author, View.GONE)
+        } else {
+            views.setTextViewText(R.id.widget_quote, text)
+            views.setTextColor(R.id.widget_quote, ink)
+            if (showAuthor && !author.isNullOrBlank()) {
+                views.setTextViewText(R.id.widget_author, "— $author")
+                views.setViewVisibility(R.id.widget_author, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_author, View.GONE)
+            }
+        }
+        return views
     }
 
     private fun loading(context: Context, prefs: SharedPreferences, t: Float): RemoteViews {
@@ -142,15 +193,14 @@ object DaylineWidget {
         val live = color(prefs.getString("widget_live", null), R.color.widget_live)
         views.setViewVisibility(R.id.widget_quote, View.INVISIBLE)
         views.setViewVisibility(R.id.widget_author, View.GONE)
-        // The action is already running, so the actions step out of the way.
+        // The action is already running, so it steps out of the way.
         views.setViewVisibility(R.id.widget_next, View.INVISIBLE)
-        views.setViewVisibility(R.id.widget_open, View.INVISIBLE)
         views.setViewVisibility(R.id.widget_loading, View.VISIBLE)
         views.setImageViewBitmap(R.id.widget_loading, dayLine(ink, live, t))
         return views
     }
 
-    /// Background, tinted icons and the three tap targets.
+    /// Background, tinted action and the two tap targets.
     private fun chrome(context: Context, prefs: SharedPreferences): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.dayline_widget)
         val bg = color(prefs.getString("widget_bg", null), R.color.widget_bg)
@@ -159,19 +209,23 @@ object DaylineWidget {
         // RemoteViews cannot carry a rounded drawable, and launchers round the
         // widget corners themselves, so a flat colour is the right shape.
         views.setInt(R.id.widget_root, "setBackgroundColor", bg)
-        val open = HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java)
-        views.setOnClickPendingIntent(R.id.widget_root, open)
-        views.setOnClickPendingIntent(R.id.widget_open, open)
+        views.setOnClickPendingIntent(
+            R.id.widget_root,
+            HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
+        )
         views.setOnClickPendingIntent(R.id.widget_next, nextIntent(context))
-        views.setViewVisibility(R.id.widget_open, View.VISIBLE)
 
-        val icon = (24 * context.resources.displayMetrics.density).toInt()
-        views.setImageViewBitmap(R.id.widget_next, tinted(context, R.drawable.ic_widget_next, ink, icon))
-        views.setImageViewBitmap(R.id.widget_open, tinted(context, R.drawable.ic_widget_open, ink, icon))
+        val icon = (14 * context.resources.displayMetrics.density).toInt()
+        views.setImageViewBitmap(
+            R.id.widget_next_icon,
+            tinted(context, R.drawable.ic_widget_next, ink, icon),
+        )
+        views.setTextColor(R.id.widget_next_label, ink)
         views.setViewVisibility(
             R.id.widget_next,
             if (pool(prefs).length() > 1) View.VISIBLE else View.INVISIBLE,
         )
+        views.setViewVisibility(R.id.widget_reveal, View.GONE)
         return views
     }
 
@@ -225,6 +279,23 @@ object DaylineWidget {
                 style = Paint.Style.FILL
             },
         )
+        return bitmap
+    }
+
+    /// One frame of the arrival reveal. The image is stretched to the widget,
+    /// so a two-pixel column is enough: the accent area covers the top, the
+    /// green row marks the moving edge, and everything below is transparent.
+    private fun curtain(accent: Int, live: Int, t: Float): Bitmap {
+        val h = 120
+        val bitmap = Bitmap.createBitmap(2, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val edge = (h * (1f - t)).toInt().coerceIn(0, h)
+        if (edge > 0) {
+            canvas.drawRect(0f, 0f, 2f, edge.toFloat(), Paint().apply { color = accent })
+        }
+        if (edge in 1 until h) {
+            canvas.drawRect(0f, edge.toFloat(), 2f, (edge + 1).toFloat(), Paint().apply { color = live })
+        }
         return bitmap
     }
 

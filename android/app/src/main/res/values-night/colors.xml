@@ -4,6 +4,7 @@
     <color name="widget_bg">#2A2B29</color>
     <color name="widget_ink">#FDFFF7</color>
     <color name="widget_ink_dim">#D4D6CC</color>
+    <color name="widget_accent">#B4ADEA</color>
     <color name="widget_live">#59FFA0</color>
     <color name="widget_live_ink">#2F3A32</color>
 </resources>
