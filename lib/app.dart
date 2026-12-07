@@ -21,7 +21,12 @@ import 'features/today/quote_stage.dart';
 /// The only stateful composition. Data lives in [DaylineStore]; this shell
 /// decides which unit is on screen and forwards intent.
 class DaylineApp extends StatefulWidget {
-  const DaylineApp({super.key, required this.store, required this.service, required this.reminders});
+  const DaylineApp({
+    super.key,
+    required this.store,
+    required this.service,
+    required this.reminders,
+  });
 
   final DaylineStore store;
   final QuoteService service;
@@ -161,7 +166,8 @@ class _DaylineAppState extends State<DaylineApp> {
 
   @override
   Widget build(BuildContext context) {
-    final systemDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    final systemDark =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     final dark = switch (store.settings.scheme) {
       SchemeChoice.system => systemDark,
       SchemeChoice.light => false,
@@ -178,7 +184,9 @@ class _DaylineAppState extends State<DaylineApp> {
           statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
           statusBarBrightness: dark ? Brightness.dark : Brightness.light,
           systemNavigationBarColor: k.bg,
-          systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          systemNavigationBarIconBrightness: dark
+              ? Brightness.light
+              : Brightness.dark,
           systemNavigationBarContrastEnforced: false,
         ),
         child: DaylineTheme(
@@ -211,7 +219,11 @@ class _DaylineAppState extends State<DaylineApp> {
       child: SafeArea(
         child: Column(
           children: [
-            DaylineBar(pill: _scheduled > 0 ? reminderPill(store.settings, DateTime.now()) : null),
+            DaylineBar(
+              pill: _scheduled > 0
+                  ? reminderPill(store.settings, DateTime.now())
+                  : null,
+            ),
             Expanded(child: _body()),
             DaylineNav(
               current: _tab,
@@ -234,6 +246,7 @@ class _DaylineAppState extends State<DaylineApp> {
           onNext: _busy ? null : _next,
           onToggleSave: quote == null ? null : () => store.toggleSaved(quote),
           entranceKey: ValueKey(_entrance),
+          loading: _busy,
         );
       case DaylineTab.saved:
         return SavedList(
@@ -256,14 +269,16 @@ class _DaylineAppState extends State<DaylineApp> {
           keyBusy: _busy,
           onSubmitKey: () => _saveKey(_keyController.text),
           onRemoveKey: _removeKey,
-          onScheme: (scheme) => _update(store.settings.copyWith(scheme: scheme)),
+          onScheme: (scheme) =>
+              _update(store.settings.copyWith(scheme: scheme)),
           onToggleTopic: _toggleTopic,
           onReminders: (plan) {
             _update(store.settings.copyWith(reminders: plan));
             unawaited(_syncReminders());
           },
           onRequestReminders: _requestReminders,
-          onWidgetToggle: (widget) => _update(store.settings.copyWith(widget: widget)),
+          onWidgetToggle: (widget) =>
+              _update(store.settings.copyWith(widget: widget)),
           onClearSaved: () {
             for (final quote in [...store.saved]) {
               unawaited(store.removeSaved(quote));

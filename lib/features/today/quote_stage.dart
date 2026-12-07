@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/quote.dart';
 import '../../design/components.dart';
+import '../../design/grid_reveal.dart';
 import '../../design/motion.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
@@ -19,6 +20,7 @@ class QuoteStage extends StatelessWidget {
     required this.onNext,
     required this.onToggleSave,
     required this.entranceKey,
+    this.loading = false,
   });
 
   final Quote? quote;
@@ -27,11 +29,19 @@ class QuoteStage extends StatelessWidget {
   final VoidCallback? onToggleSave;
   final Key entranceKey;
 
+  /// A quote is being fetched: it dims until the reveal can run.
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     final current = quote;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.gutter, Space.x2, Space.gutter, Space.x4),
+      padding: const EdgeInsets.fromLTRB(
+        Space.gutter,
+        Space.x2,
+        Space.gutter,
+        Space.x4,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -45,20 +55,40 @@ class QuoteStage extends StatelessWidget {
               child: Semantics(
                 liveRegion: true,
                 child: LayoutBuilder(
-                  builder: (context, constraints) => Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: Space.measure),
-                      child: current == null
-                          ? const _LoadingLines()
-                          : KeyedSubtree(
-                              key: entranceKey,
-                              child: _QuoteBody(
-                                quote: current,
-                                size: Type.quoteSize(current.text, available: constraints.maxHeight),
-                              ),
-                            ),
-                    ),
-                  ),
+                  builder: (context, constraints) {
+                    final body = AnimatedOpacity(
+                      duration: Motion.change,
+                      opacity: loading && current != null ? 0.4 : 1,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: Space.measure,
+                          ),
+                          child: current == null
+                              ? const _LoadingLines()
+                              : KeyedSubtree(
+                                  key: entranceKey,
+                                  child: _QuoteBody(
+                                    quote: current,
+                                    size: Type.quoteSize(
+                                      current.text,
+                                      available: constraints.maxHeight,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    );
+                    // No quote yet: nothing to unveil.
+                    return current == null
+                        ? body
+                        : GridRevealOn(
+                            trigger: entranceKey,
+                            columns: 5,
+                            rows: 7,
+                            child: body,
+                          );
+                  },
                 ),
               ),
             ),
@@ -78,7 +108,12 @@ class QuoteStage extends StatelessWidget {
                   ),
                   const SizedBox(width: Space.x3),
                   Expanded(
-                    child: PrimaryButton(label: 'new quote', icon: Icons.arrow_forward_rounded, onPressed: onNext),
+                    child: PrimaryButton(
+                      label: loading ? 'fetching' : 'new quote',
+                      icon: Icons.arrow_forward_rounded,
+                      busy: loading,
+                      onPressed: onNext,
+                    ),
                   ),
                 ],
               ),
@@ -105,7 +140,10 @@ class _QuoteBody extends StatelessWidget {
       children: [
         FocusIn(
           duration: const Duration(milliseconds: 600),
-          child: Text('“', style: Type.mono(k.accent, size: 48).copyWith(height: 0.8)),
+          child: Text(
+            '“',
+            style: Type.mono(k.accent, size: 48).copyWith(height: 0.8),
+          ),
         ),
         const SizedBox(height: Space.x4),
         Flexible(
@@ -157,7 +195,10 @@ class _LoadingLines extends StatelessWidget {
               widthFactor: width,
               child: Container(
                 height: 14,
-                decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(
+                  color: k.surface,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
             ),
           ),

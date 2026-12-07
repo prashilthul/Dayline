@@ -5,11 +5,20 @@ import 'tokens.dart';
 
 /// The one primary action on a screen: green, full height, a verb.
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.icon});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.busy = false,
+  });
 
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
+
+  /// Replaces the icon with a spinner and quiets the block while work runs.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +30,7 @@ class PrimaryButton extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: enabled ? k.btn : k.btn.withValues(alpha: 0.4),
+        color: enabled || busy ? k.btn : k.btn.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(Space.radius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -31,7 +40,17 @@ class PrimaryButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (icon != null) ...[
+                if (busy) ...[
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: k.btnInk.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  const SizedBox(width: Space.x3),
+                ] else if (icon != null) ...[
                   Icon(icon, size: 20, color: k.btnInk),
                   const SizedBox(width: Space.x2),
                 ],
@@ -83,7 +102,8 @@ class IconToggle extends StatelessWidget {
             height: 56,
             child: AnimatedSwitcher(
               duration: Motion.change,
-              transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
               child: Icon(
                 on ? iconOn : icon,
                 key: ValueKey(on),
@@ -118,7 +138,10 @@ class ScreenTitle extends StatelessWidget {
             const SizedBox(width: Space.x2),
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
-              child: Text(trailing!, style: Type.mono(k.ink3, size: 11, weight: FontWeight.w400)),
+              child: Text(
+                trailing!,
+                style: Type.mono(k.ink3, size: 11, weight: FontWeight.w400),
+              ),
             ),
           ],
         ],
@@ -165,7 +188,11 @@ class Group extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Padding(padding: EdgeInsets.only(left: Space.x4), child: Hairline()),
+            if (i > 0)
+              const Padding(
+                padding: EdgeInsets.only(left: Space.x4),
+                child: Hairline(),
+              ),
             children[i],
           ],
         ],
@@ -176,7 +203,14 @@ class Group extends StatelessWidget {
 
 /// One row in a [Group]: a title, an optional line under it, a control.
 class GroupRow extends StatelessWidget {
-  const GroupRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.danger = false});
+  const GroupRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.danger = false,
+  });
 
   final String title;
   final String? subtitle;
@@ -190,7 +224,10 @@ class GroupRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.x4, vertical: Space.x2),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.x4,
+          vertical: Space.x2,
+        ),
         child: Row(
           children: [
             Expanded(
@@ -206,7 +243,10 @@ class GroupRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: Space.x3), trailing!],
+            if (trailing != null) ...[
+              const SizedBox(width: Space.x3),
+              trailing!,
+            ],
           ],
         ),
       ),
@@ -218,7 +258,12 @@ class GroupRow extends StatelessWidget {
 
 /// On/off control. Green track when on, matching the primary action.
 class DaylineSwitch extends StatelessWidget {
-  const DaylineSwitch({super.key, required this.value, required this.onChanged, required this.label});
+  const DaylineSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.label,
+  });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -253,7 +298,10 @@ class DaylineSwitch extends StatelessWidget {
               child: Container(
                 width: 22,
                 height: 22,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: value ? k.btnInk : k.bg),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: value ? k.btnInk : k.bg,
+                ),
               ),
             ),
           ),
@@ -297,21 +345,32 @@ class ValueStepper extends StatelessWidget {
           child: SizedBox(
             width: 40,
             height: 40,
-            child: Icon(icon, size: 18, color: enabled ? k.ink : k.ink3.withValues(alpha: 0.4)),
+            child: Icon(
+              icon,
+              size: 18,
+              color: enabled ? k.ink : k.ink3.withValues(alpha: 0.4),
+            ),
           ),
         ),
       );
     }
 
     return Container(
-      decoration: BoxDecoration(color: k.bg, borderRadius: BorderRadius.circular(Space.radius)),
+      decoration: BoxDecoration(
+        color: k.bg,
+        borderRadius: BorderRadius.circular(Space.radius),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           end(Icons.remove_rounded, value - 1, 'decrease'),
           SizedBox(
             width: 52,
-            child: Text(display, textAlign: TextAlign.center, style: Type.mono(k.ink, size: 13, weight: FontWeight.w700)),
+            child: Text(
+              display,
+              textAlign: TextAlign.center,
+              style: Type.mono(k.ink, size: 13, weight: FontWeight.w700),
+            ),
           ),
           end(Icons.add_rounded, value + 1, 'increase'),
         ],
