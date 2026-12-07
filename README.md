@@ -4,6 +4,10 @@ One quote when the day needs one. It arrives, you can keep it, and it comes
 back at random hours you choose.
 
 <p align="center">
+  <img src="docs/screenshots/7-widget.png" width="320" alt="the home-screen widget">
+</p>
+
+<p align="center">
   <img src="docs/screenshots/1-onboarding-quote.png" width="200" alt="onboarding">
   <img src="docs/screenshots/4-today.png" width="200" alt="a quote">
   <img src="docs/screenshots/5-today-light.png" width="200" alt="the same quote in light mode">
@@ -12,7 +16,8 @@ back at random hours you choose.
 
 - Swipe the quote away for the next one; double-tap to keep it.
 - Reminders at random times inside a window you set, with the quote as the reminder.
-- A 4×2 home-screen widget with the same quote.
+- A 5×2 home-screen widget with the same quote, a next button that turns the
+  page without opening the app, and a tap to read.
 - Light and dark, JetBrains Mono, no account, no server. The API key is
   encrypted on the device and never leaves it.
 

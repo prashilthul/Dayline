@@ -36,7 +36,7 @@ class DaylineApp extends StatefulWidget {
   State<DaylineApp> createState() => _DaylineAppState();
 }
 
-class _DaylineAppState extends State<DaylineApp> {
+class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
   final Secrets _secrets = Secrets();
   final TextEditingController _keyController = TextEditingController();
 
@@ -54,12 +54,19 @@ class _DaylineAppState extends State<DaylineApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     store.addListener(_onStore);
     unawaited(_boot());
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_adoptWidgetQuote());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     store.removeListener(_onStore);
     _keyController.dispose();
     widget.service.dispose();
@@ -76,6 +83,7 @@ class _DaylineAppState extends State<DaylineApp> {
     _keyStatus = key == null ? KeyStatus.empty : KeyStatus.stored;
     if (key != null) _keyController.text = key;
     _remindersGranted = await widget.reminders.hasPermission();
+    await _adoptWidgetQuote();
     if (store.hasKey) {
       _scheduled = await widget.reminders.apply(
         store.settings.reminders,
@@ -84,6 +92,16 @@ class _DaylineAppState extends State<DaylineApp> {
       if (store.current == null) unawaited(_next());
     }
     if (mounted) setState(() => _booted = true);
+  }
+
+  /// The home widget can move through the quote pool by itself; opening the
+  /// app lands on whatever it is showing.
+  Future<void> _adoptWidgetQuote() async {
+    if (!store.onboarded) return;
+    final quote = await store.quoteFromWidget();
+    if (quote == null || !mounted) return;
+    await store.showQuote(quote);
+    if (mounted) setState(() => _entrance = quote.id);
   }
 
   Future<void> _next() async {
@@ -174,6 +192,7 @@ class _DaylineAppState extends State<DaylineApp> {
       SchemeChoice.dark => true,
     };
     final k = dark ? DaylineColors.dark : DaylineColors.light;
+    unawaited(store.setWidgetTheme(k));
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'dayline',

@@ -1,9 +1,12 @@
 import 'dart:convert';
 
+import 'dart:ui' show Color;
+
 import 'package:flutter/foundation.dart';
 
 import 'package:home_widget/home_widget.dart';
 
+import '../design/tokens.dart';
 import 'prefs.dart';
 import 'quote.dart';
 import 'settings.dart';
@@ -49,7 +52,8 @@ class DaylineStore extends ChangeNotifier {
       ..clear()
       ..addAll(_readQuotes(_prefs.read(Prefs.seen)));
     _saved = _readQuotes(_prefs.read(Prefs.saved));
-    if (_current != null && !_history.any((entry) => entry.id == _current!.id)) {
+    if (_current != null &&
+        !_history.any((entry) => entry.id == _current!.id)) {
       _history.insert(0, _current!);
     }
   }
@@ -68,9 +72,7 @@ class DaylineStore extends ChangeNotifier {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return <Quote>[];
-      return [
-        for (final item in decoded) ?Quote.fromJson(item),
-      ];
+      return [for (final item in decoded) ?Quote.fromJson(item)];
     } on FormatException {
       return <Quote>[];
     }
@@ -101,24 +103,60 @@ class DaylineStore extends ChangeNotifier {
     _history
       ..removeWhere((entry) => entry.id == quote.id)
       ..insert(0, quote);
-    if (_history.length > _historyLimit) _history.removeRange(_historyLimit, _history.length);
+    if (_history.length > _historyLimit) {
+      _history.removeRange(_historyLimit, _history.length);
+    }
     await _prefs.write(Prefs.current, jsonEncode(quote.toJson()));
-    await _prefs.write(Prefs.seen, jsonEncode([for (final entry in _history) entry.toJson()]));
+    await _prefs.write(
+      Prefs.seen,
+      jsonEncode([for (final entry in _history) entry.toJson()]),
+    );
     notifyListeners();
     await _pushWidget(quote);
   }
 
   Future<void> toggleSaved(Quote quote) async {
     if (isSaved(quote)) {
-      _saved = _saved.where((entry) => entry.id != quote.id).toList(growable: false);
+      _saved = _saved
+          .where((entry) => entry.id != quote.id)
+          .toList(growable: false);
     } else {
       _saved = [quote, ..._saved];
     }
-    await _prefs.write(Prefs.saved, jsonEncode([for (final entry in _saved) entry.toJson()]));
+    await _prefs.write(
+      Prefs.saved,
+      jsonEncode([for (final entry in _saved) entry.toJson()]),
+    );
     notifyListeners();
   }
 
   Future<void> removeSaved(Quote quote) => toggleSaved(quote);
+
+  /// The widget follows the app's own light or dark, not the system's, so a
+  /// forced theme stays forced after a restart.
+  DaylineColors? _widgetColors;
+
+  Future<void> setWidgetTheme(DaylineColors colors) async {
+    if (_widgetColors == colors) return;
+    _widgetColors = colors;
+    final quote = _current;
+    if (quote != null) await _pushWidget(quote);
+  }
+
+  Future<void> _pushWidgetTheme() async {
+    final colors = _widgetColors;
+    if (colors == null) return;
+    String hex(Color color) =>
+        '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    try {
+      await HomeWidget.saveWidgetData<String>('widget_bg', hex(colors.bg));
+      await HomeWidget.saveWidgetData<String>('widget_ink', hex(colors.ink));
+      await HomeWidget.saveWidgetData<String>('widget_dim', hex(colors.ink3));
+      await HomeWidget.saveWidgetData<String>('widget_live', hex(colors.live));
+    } catch (error) {
+      debugPrint('widget theme skipped: $error');
+    }
+  }
 
   /// Mirrors the quote into the home-screen widget's own preference file.
   Future<void> _pushWidget(Quote quote) async {
@@ -126,12 +164,49 @@ class DaylineStore extends ChangeNotifier {
     try {
       await HomeWidget.saveWidgetData<String>('quote_text', quote.text);
       await HomeWidget.saveWidgetData<String>('quote_author', quote.author);
-      await HomeWidget.saveWidgetData<String>('quote_source', quote.source ?? '');
-      await HomeWidget.saveWidgetData<bool>('quote_author_visible', _settings.widget.showAuthor);
+      await HomeWidget.saveWidgetData<String>(
+        'quote_source',
+        quote.source ?? '',
+      );
+      await HomeWidget.saveWidgetData<String>('quote_id', quote.id);
+      await HomeWidget.saveWidgetData<bool>(
+        'quote_author_visible',
+        _settings.widget.showAuthor,
+      );
+      // What the widget's own button may walk through without opening the app:
+      // what was read, then the shipped set for variety.
+      final pool = <String, Map<String, Object?>>{};
+      for (final entry in [..._history, ...offlineQuotes]) {
+        if (pool.length >= 24) break;
+        pool.putIfAbsent(entry.id, () => {...entry.toJson(), 'id': entry.id});
+      }
+      await HomeWidget.saveWidgetData<String>(
+        'widget_pool',
+        jsonEncode(pool.values.toList()),
+      );
+      await _pushWidgetTheme();
       await HomeWidget.updateWidget(androidName: 'DaylineWidgetProvider');
     } catch (error) {
       // The widget is a bonus surface; a missing platform must not break reads.
       debugPrint('widget update skipped: $error');
+    }
+  }
+
+  /// The quote the home widget last showed, when it is not the one in memory.
+  /// The widget can step through the pool by itself, so the app catches up
+  /// when it comes back to the front.
+  Future<Quote?> quoteFromWidget() async {
+    if (!_pushToWidget) return null;
+    try {
+      final id = await HomeWidget.getWidgetData<String>('quote_id');
+      if (id == null || id == _current?.id) return null;
+      for (final quote in [..._history, ...offlineQuotes]) {
+        if (quote.id == id) return quote;
+      }
+      return null;
+    } catch (error) {
+      debugPrint('widget sync skipped: $error');
+      return null;
     }
   }
 
