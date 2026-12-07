@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// The four colours the product owns. Nothing here is pure white or pure black:
 /// dark mode is the ink itself, so the palette never gains a derived black.
-class SophiaColors {
-  const SophiaColors({
+class DaylineColors {
+  const DaylineColors({
     required this.bg,
     required this.ink,
     required this.ink2,
@@ -61,7 +61,7 @@ class SophiaColors {
 
   /// paper #FDFFF7, ink #50514F, lavender #B4ADEA, green #59FFA0.
   /// Dark mode sits on a deeper charcoal, #2A2B29.
-  static const light = SophiaColors(
+  static const light = DaylineColors(
     bg: Color(0xFFFDFFF7),
     ink: Color(0xFF50514F),
     ink2: Color(0xFF565854),
@@ -82,7 +82,7 @@ class SophiaColors {
     error: Color(0xFFB4473C),
   );
 
-  static const dark = SophiaColors(
+  static const dark = DaylineColors(
     bg: Color(0xFF2A2B29),
     ink: Color(0xFFFDFFF7),
     ink2: Color(0xFFE4E6DC),

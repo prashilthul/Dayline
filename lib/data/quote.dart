@@ -65,7 +65,7 @@ String _topicOf(Map<dynamic, dynamic> raw) {
   final categories = raw['categories'];
   if (categories is List) {
     for (final entry in categories) {
-      if (entry is String && sophiaTopics.contains(entry)) return entry;
+      if (entry is String && daylineTopics.contains(entry)) return entry;
     }
     for (final entry in categories) {
       if (entry is String && entry.trim().isNotEmpty) return entry.trim();
@@ -83,7 +83,7 @@ String quoteId(String text, String author) {
   return hash.toRadixString(16).padLeft(16, '0');
 }
 
-const List<String> sophiaTopics = [
+const List<String> daylineTopics = [
   'wisdom',
   'philosophy',
   'life',

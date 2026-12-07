@@ -32,7 +32,7 @@ class SettingsScreen extends StatelessWidget {
     required this.scheduled,
   });
 
-  final SophiaSettings settings;
+  final DaylineSettings settings;
   final TextEditingController keyController;
   final KeyStatus keyStatus;
   final bool keyBusy;
@@ -52,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final plan = settings.reminders;
     final remindersOn = remindersEnabled && remindersGranted && plan.perDay > 0;
     return ListView(
@@ -65,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
         SectionLabel(
           'topics',
           trailing: Text(
-            '${settings.topics.length} of ${sophiaTopics.length}',
+            '${settings.topics.length} of ${daylineTopics.length}',
             style: Type.mono(k.ink3, size: 10, weight: FontWeight.w400),
           ),
         ),
@@ -73,7 +73,7 @@ class SettingsScreen extends StatelessWidget {
           spacing: Space.x2,
           runSpacing: Space.x2,
           children: [
-            for (final topic in sophiaTopics)
+            for (final topic in daylineTopics)
               _TopicChip(
                 label: topic,
                 on: settings.topics.contains(topic),
@@ -94,7 +94,7 @@ class SettingsScreen extends StatelessWidget {
                       : remindersGranted
                           ? '$scheduled scheduled · ${plan.random ? 'random' : 'even'} times'
                           : 'allow notifications to start',
-              trailing: SophiaSwitch(
+              trailing: DaylineSwitch(
                 label: 'remind me',
                 value: remindersOn,
                 onChanged: remindersEnabled ? (value) => _toggleReminders(value, plan) : null,
@@ -136,7 +136,7 @@ class SettingsScreen extends StatelessWidget {
             GroupRow(
               title: 'random hours',
               subtitle: plan.random ? 'the time is rolled each day' : 'evenly spaced inside the window',
-              trailing: SophiaSwitch(
+              trailing: DaylineSwitch(
                 label: 'random hours',
                 value: plan.random,
                 onChanged: remindersOn ? (value) => onReminders(plan.copyWith(random: value)) : null,
@@ -150,7 +150,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             GroupRow(
               title: 'show the author',
-              trailing: SophiaSwitch(
+              trailing: DaylineSwitch(
                 label: 'show the author',
                 value: settings.widget.showAuthor,
                 onChanged: (value) => onWidgetToggle(settings.widget.copyWith(showAuthor: value)),
@@ -159,7 +159,7 @@ class SettingsScreen extends StatelessWidget {
             GroupRow(
               title: 'match the app',
               subtitle: 'show the quote you are reading',
-              trailing: SophiaSwitch(
+              trailing: DaylineSwitch(
                 label: 'match the app',
                 value: settings.widget.followApp,
                 onChanged: (value) => onWidgetToggle(settings.widget.copyWith(followApp: value)),
@@ -216,7 +216,7 @@ class _SchemeSegmented extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: k.surface, borderRadius: BorderRadius.circular(Space.radius)),
@@ -261,7 +261,7 @@ class _TopicChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Semantics(
       selected: on,
       button: true,
@@ -331,7 +331,7 @@ class _ConfirmRowState extends State<_ConfirmRow> {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final armed = _armed != null;
     return Semantics(
       button: true,

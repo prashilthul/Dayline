@@ -11,28 +11,28 @@ import 'settings.dart';
 /// The single source of truth for the session. Widgets listen, nothing else
 /// mutates state: every write goes through here so the cache, the home-screen
 /// widget and the UI can never disagree.
-class SophiaStore extends ChangeNotifier {
-  SophiaStore._(this._prefs, this._pushToWidget);
+class DaylineStore extends ChangeNotifier {
+  DaylineStore._(this._prefs, this._pushToWidget);
 
   static const int _historyLimit = 40;
 
   final Prefs _prefs;
   final bool _pushToWidget;
 
-  SophiaSettings _settings = const SophiaSettings();
+  DaylineSettings _settings = const DaylineSettings();
   Quote? _current;
   final List<Quote> _history = <Quote>[];
   List<Quote> _saved = const <Quote>[];
   bool _onboarded = false;
   bool _hasKey = false;
 
-  static Future<SophiaStore> load({bool pushToWidget = true}) async {
-    final store = SophiaStore._(await Prefs.load(), pushToWidget);
+  static Future<DaylineStore> load({bool pushToWidget = true}) async {
+    final store = DaylineStore._(await Prefs.load(), pushToWidget);
     store._restore();
     return store;
   }
 
-  SophiaSettings get settings => _settings;
+  DaylineSettings get settings => _settings;
   Quote? get current => _current;
   List<Quote> get history => List.unmodifiable(_history);
   List<Quote> get saved => _saved;
@@ -42,7 +42,7 @@ class SophiaStore extends ChangeNotifier {
   bool isSaved(Quote quote) => _saved.any((entry) => entry.id == quote.id);
 
   void _restore() {
-    _settings = SophiaSettings.decode(_prefs.read(Prefs.topics));
+    _settings = DaylineSettings.decode(_prefs.read(Prefs.topics));
     _onboarded = _prefs.read(Prefs.onboarding) == 'done';
     _current = _readQuote(_prefs.read(Prefs.current));
     _history
@@ -88,7 +88,7 @@ class SophiaStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateSettings(SophiaSettings next) {
+  void updateSettings(DaylineSettings next) {
     _settings = next;
     _prefs.write(Prefs.topics, next.encode());
     notifyListeners();
@@ -128,7 +128,7 @@ class SophiaStore extends ChangeNotifier {
       await HomeWidget.saveWidgetData<String>('quote_author', quote.author);
       await HomeWidget.saveWidgetData<String>('quote_source', quote.source ?? '');
       await HomeWidget.saveWidgetData<bool>('quote_author_visible', _settings.widget.showAuthor);
-      await HomeWidget.updateWidget(androidName: 'SophiaWidgetProvider');
+      await HomeWidget.updateWidget(androidName: 'DaylineWidgetProvider');
     } catch (error) {
       // The widget is a bonus surface; a missing platform must not break reads.
       debugPrint('widget update skipped: $error');

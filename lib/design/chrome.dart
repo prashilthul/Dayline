@@ -4,18 +4,18 @@ import '../data/settings.dart';
 import 'theme.dart';
 import 'tokens.dart';
 
-enum SophiaTab { today, saved, settings }
+enum DaylineTab { today, saved, settings }
 
 /// Brand line and the reminder state. The pill is the only chrome that
 /// reports on the machinery, and it disappears when reminders are off.
-class SophiaBar extends StatelessWidget {
-  const SophiaBar({super.key, required this.pill});
+class DaylineBar extends StatelessWidget {
+  const DaylineBar({super.key, required this.pill});
 
   final String? pill;
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return SizedBox(
       height: 56,
       child: Padding(
@@ -54,11 +54,11 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('sophia', style: Type.mono(k.ink, size: 12.5).copyWith(letterSpacing: 0.3)),
+        Text('dayline', style: Type.mono(k.ink, size: 12.5).copyWith(letterSpacing: 0.3)),
         Container(width: 7, height: 14, margin: const EdgeInsets.only(left: 6), color: k.accent),
       ],
     );
@@ -67,32 +67,32 @@ class BrandMark extends StatelessWidget {
 
 /// Three destinations, icon over label. The active one is ink with a short
 /// lavender bar above it, the same mark the onboarding progress uses.
-class SophiaNav extends StatelessWidget {
-  const SophiaNav({super.key, required this.current, required this.onSelect, this.savedCount = 0});
+class DaylineNav extends StatelessWidget {
+  const DaylineNav({super.key, required this.current, required this.onSelect, this.savedCount = 0});
 
-  final SophiaTab current;
-  final ValueChanged<SophiaTab> onSelect;
+  final DaylineTab current;
+  final ValueChanged<DaylineTab> onSelect;
   final int savedCount;
 
-  static const Map<SophiaTab, (String, IconData, IconData)> _items = {
-    SophiaTab.today: ('today', Icons.format_quote_outlined, Icons.format_quote_rounded),
-    SophiaTab.saved: ('saved', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
-    SophiaTab.settings: ('settings', Icons.tune_outlined, Icons.tune_rounded),
+  static const Map<DaylineTab, (String, IconData, IconData)> _items = {
+    DaylineTab.today: ('today', Icons.format_quote_outlined, Icons.format_quote_rounded),
+    DaylineTab.saved: ('saved', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
+    DaylineTab.settings: ('settings', Icons.tune_outlined, Icons.tune_rounded),
   };
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return SizedBox(
       height: 68,
       child: Row(
         children: [
-          for (final tab in SophiaTab.values)
+          for (final tab in DaylineTab.values)
             Expanded(
               child: Semantics(
                 selected: current == tab,
                 button: true,
-                label: tab == SophiaTab.saved && savedCount > 0
+                label: tab == DaylineTab.saved && savedCount > 0
                     ? '${_items[tab]!.$1}, $savedCount quotes'
                     : _items[tab]!.$1,
                 excludeSemantics: true,
@@ -116,7 +116,7 @@ class SophiaNav extends StatelessWidget {
                       ),
                       const SizedBox(height: Space.x1),
                       Text(
-                        tab == SophiaTab.saved && savedCount > 0
+                        tab == DaylineTab.saved && savedCount > 0
                             ? '${_items[tab]!.$1.toUpperCase()} $savedCount'
                             : _items[tab]!.$1.toUpperCase(),
                         style: Type.label(current == tab ? k.ink : k.ink3),
@@ -132,7 +132,7 @@ class SophiaNav extends StatelessWidget {
   }
 }
 
-String? reminderPill(SophiaSettings settings, DateTime now) {
+String? reminderPill(DaylineSettings settings, DateTime now) {
   if (settings.reminders.perDay == 0) return null;
   final plan = settings.reminders;
   final today = DateTime(now.year, now.month, now.day);

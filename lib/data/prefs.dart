@@ -7,14 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 class Prefs {
   Prefs._(this._prefs);
 
-  static const String _kScheme = 'sophia.scheme.v1';
-  static const String _kTopics = 'sophia.topics.v1';
-  static const String _kSaved = 'sophia.saved.v1';
-  static const String _kCurrent = 'sophia.current.v1';
-  static const String _kSeen = 'sophia.seen.v1';
-  static const String _kOnboarding = 'sophia.onboarding.v1';
-  static const String _kReminders = 'sophia.reminders.v1';
-  static const String _kWidget = 'sophia.widget.v1';
+  static const String _kScheme = 'dayline.scheme.v1';
+  static const String _kTopics = 'dayline.topics.v1';
+  static const String _kSaved = 'dayline.saved.v1';
+  static const String _kCurrent = 'dayline.current.v1';
+  static const String _kSeen = 'dayline.seen.v1';
+  static const String _kOnboarding = 'dayline.onboarding.v1';
+  static const String _kReminders = 'dayline.reminders.v1';
+  static const String _kWidget = 'dayline.widget.v1';
 
   final SharedPreferences _prefs;
 

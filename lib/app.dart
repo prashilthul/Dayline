@@ -18,24 +18,24 @@ import 'features/saved/saved_list.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/today/quote_stage.dart';
 
-/// The only stateful composition. Data lives in [SophiaStore]; this shell
+/// The only stateful composition. Data lives in [DaylineStore]; this shell
 /// decides which unit is on screen and forwards intent.
-class SophiaApp extends StatefulWidget {
-  const SophiaApp({super.key, required this.store, required this.service, required this.reminders});
+class DaylineApp extends StatefulWidget {
+  const DaylineApp({super.key, required this.store, required this.service, required this.reminders});
 
-  final SophiaStore store;
+  final DaylineStore store;
   final QuoteService service;
   final ReminderService reminders;
 
   @override
-  State<SophiaApp> createState() => _SophiaAppState();
+  State<DaylineApp> createState() => _DaylineAppState();
 }
 
-class _SophiaAppState extends State<SophiaApp> {
+class _DaylineAppState extends State<DaylineApp> {
   final Secrets _secrets = Secrets();
   final TextEditingController _keyController = TextEditingController();
 
-  SophiaTab _tab = SophiaTab.today;
+  DaylineTab _tab = DaylineTab.today;
   bool _booted = false;
   bool _busy = false;
   KeyStatus _keyStatus = KeyStatus.empty;
@@ -44,7 +44,7 @@ class _SophiaAppState extends State<SophiaApp> {
   int _scheduled = 0;
   int _slot = 0;
 
-  SophiaStore get store => widget.store;
+  DaylineStore get store => widget.store;
 
   @override
   void initState() {
@@ -157,7 +157,7 @@ class _SophiaAppState extends State<SophiaApp> {
     await _syncReminders();
   }
 
-  void _update(SophiaSettings next) => store.updateSettings(next);
+  void _update(DaylineSettings next) => store.updateSettings(next);
 
   @override
   Widget build(BuildContext context) {
@@ -167,10 +167,10 @@ class _SophiaAppState extends State<SophiaApp> {
       SchemeChoice.light => false,
       SchemeChoice.dark => true,
     };
-    final k = dark ? SophiaColors.dark : SophiaColors.light;
+    final k = dark ? DaylineColors.dark : DaylineColors.light;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'sophia',
+      title: 'dayline',
       theme: Type.material(k, dark ? Brightness.dark : Brightness.light),
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
@@ -181,7 +181,7 @@ class _SophiaAppState extends State<SophiaApp> {
           systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
           systemNavigationBarContrastEnforced: false,
         ),
-        child: SophiaTheme(
+        child: DaylineTheme(
           colors: k,
           isDark: dark,
           child: child ?? const SizedBox.shrink(),
@@ -191,7 +191,7 @@ class _SophiaAppState extends State<SophiaApp> {
     );
   }
 
-  Widget _surface(SophiaColors k) {
+  Widget _surface(DaylineColors k) {
     if (!_booted) return ColoredBox(color: k.bg);
     if (!store.onboarded) {
       return Material(
@@ -211,9 +211,9 @@ class _SophiaAppState extends State<SophiaApp> {
       child: SafeArea(
         child: Column(
           children: [
-            SophiaBar(pill: _scheduled > 0 ? reminderPill(store.settings, DateTime.now()) : null),
+            DaylineBar(pill: _scheduled > 0 ? reminderPill(store.settings, DateTime.now()) : null),
             Expanded(child: _body()),
-            SophiaNav(
+            DaylineNav(
               current: _tab,
               savedCount: store.saved.length,
               onSelect: (tab) => setState(() => _tab = tab),
@@ -226,7 +226,7 @@ class _SophiaAppState extends State<SophiaApp> {
 
   Widget _body() {
     switch (_tab) {
-      case SophiaTab.today:
+      case DaylineTab.today:
         final quote = store.current;
         return QuoteStage(
           quote: quote,
@@ -235,20 +235,20 @@ class _SophiaAppState extends State<SophiaApp> {
           onToggleSave: quote == null ? null : () => store.toggleSaved(quote),
           entranceKey: ValueKey(_entrance),
         );
-      case SophiaTab.saved:
+      case DaylineTab.saved:
         return SavedList(
           quotes: store.saved,
           onOpen: (quote) {
             unawaited(store.showQuote(quote));
             setState(() {
-              _tab = SophiaTab.today;
+              _tab = DaylineTab.today;
               _entrance = 'saved-${quote.id}';
             });
           },
           onRemove: store.removeSaved,
           onRestore: store.toggleSaved,
         );
-      case SophiaTab.settings:
+      case DaylineTab.settings:
         return SettingsScreen(
           settings: store.settings,
           keyController: _keyController,

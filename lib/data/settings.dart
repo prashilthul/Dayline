@@ -109,8 +109,8 @@ class WidgetSettings {
   }
 }
 
-class SophiaSettings {
-  const SophiaSettings({
+class DaylineSettings {
+  const DaylineSettings({
     this.scheme = SchemeChoice.system,
     this.topics = const {'wisdom', 'philosophy', 'life'},
     this.reminders = const ReminderPlan(),
@@ -122,13 +122,13 @@ class SophiaSettings {
   final ReminderPlan reminders;
   final WidgetSettings widget;
 
-  SophiaSettings copyWith({
+  DaylineSettings copyWith({
     SchemeChoice? scheme,
     Set<String>? topics,
     ReminderPlan? reminders,
     WidgetSettings? widget,
   }) =>
-      SophiaSettings(
+      DaylineSettings(
         scheme: scheme ?? this.scheme,
         topics: topics ?? this.topics,
         reminders: reminders ?? this.reminders,
@@ -142,10 +142,10 @@ class SophiaSettings {
         'widget': widget.toJson(),
       };
 
-  static SophiaSettings fromJson(Map<String, dynamic> json) {
+  static DaylineSettings fromJson(Map<String, dynamic> json) {
     final topics = json['topics'];
     final schemeName = json['scheme'];
-    return SophiaSettings(
+    return DaylineSettings(
       scheme: SchemeChoice.values.firstWhere(
         (value) => value.name == schemeName,
         orElse: () => SchemeChoice.system,
@@ -153,7 +153,7 @@ class SophiaSettings {
       topics: topics is List
           ? {
               for (final topic in topics)
-                if (topic is String && sophiaTopics.contains(topic)) topic,
+                if (topic is String && daylineTopics.contains(topic)) topic,
             }
           : const {'wisdom', 'philosophy', 'life'},
       reminders: ReminderPlan.fromJson(json['reminders']),
@@ -161,8 +161,8 @@ class SophiaSettings {
     );
   }
 
-  static SophiaSettings decode(String? raw) {
-    if (raw == null || raw.isEmpty) return const SophiaSettings();
+  static DaylineSettings decode(String? raw) {
+    if (raw == null || raw.isEmpty) return const DaylineSettings();
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) return fromJson(decoded);
@@ -170,7 +170,7 @@ class SophiaSettings {
     } on FormatException {
       // A corrupt blob is treated as a fresh install rather than a crash.
     }
-    return const SophiaSettings();
+    return const DaylineSettings();
   }
 
   String encode() => jsonEncode(toJson());

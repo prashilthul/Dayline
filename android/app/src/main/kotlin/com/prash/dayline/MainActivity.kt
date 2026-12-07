@@ -1,4 +1,4 @@
-package com.prash.sophia
+package com.prash.dayline
 
 import io.flutter.embedding.android.FlutterActivity
 

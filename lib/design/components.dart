@@ -13,7 +13,7 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final enabled = onPressed != null;
     return Semantics(
       button: true,
@@ -65,7 +65,7 @@ class IconToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Semantics(
       button: true,
       toggled: on,
@@ -107,7 +107,7 @@ class ScreenTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: Space.x6),
       child: Row(
@@ -136,7 +136,7 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.x1, 0, Space.x1, Space.x3),
       child: Row(
@@ -157,7 +157,7 @@ class Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Material(
       color: k.surface,
       borderRadius: BorderRadius.circular(Space.radius),
@@ -186,7 +186,7 @@ class GroupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -217,8 +217,8 @@ class GroupRow extends StatelessWidget {
 }
 
 /// On/off control. Green track when on, matching the primary action.
-class SophiaSwitch extends StatelessWidget {
-  const SophiaSwitch({super.key, required this.value, required this.onChanged, required this.label});
+class DaylineSwitch extends StatelessWidget {
+  const DaylineSwitch({super.key, required this.value, required this.onChanged, required this.label});
 
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -226,7 +226,7 @@ class SophiaSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final enabled = onChanged != null;
     return Semantics(
       toggled: value,
@@ -284,7 +284,7 @@ class ValueStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     Widget end(IconData icon, int next, String name) {
       final enabled = onChanged != null && next >= min && next <= max;
       return Semantics(
@@ -326,6 +326,6 @@ class Hairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 1, color: SophiaTheme.colorsOf(context).line);
+    return Container(height: 1, color: DaylineTheme.colorsOf(context).line);
   }
 }

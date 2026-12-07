@@ -25,7 +25,7 @@ class KeyField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final borderColor = switch (status) {
       KeyStatus.rejected => k.error,
       KeyStatus.stored => k.live,

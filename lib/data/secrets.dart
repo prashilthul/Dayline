@@ -8,7 +8,7 @@ class Secrets {
   Secrets({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
-  static const String apiKeyName = 'sophia.api.key.v1';
+  static const String apiKeyName = 'dayline.api.key.v1';
 
   final FlutterSecureStorage _storage;
 

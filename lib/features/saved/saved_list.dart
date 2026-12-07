@@ -114,7 +114,7 @@ class SavedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Dismissible(
       key: ValueKey('dismiss-${quote.id}'),
       direction: DismissDirection.endToStart,
@@ -177,7 +177,7 @@ class _UndoBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Semantics(
       liveRegion: true,
       child: Material(
@@ -208,7 +208,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.gutter),

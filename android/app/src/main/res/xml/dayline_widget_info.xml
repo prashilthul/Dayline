@@ -9,6 +9,6 @@
     android:resizeMode="none"
     android:widgetCategory="home_screen"
     android:description="@string/widget_description"
-    android:previewLayout="@layout/sophia_widget"
-    android:initialLayout="@layout/sophia_widget"
+    android:previewLayout="@layout/dayline_widget"
+    android:initialLayout="@layout/dayline_widget"
     android:updatePeriodMillis="1800000" />

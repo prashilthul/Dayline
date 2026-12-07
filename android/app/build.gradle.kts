@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.prash.sophia"
+    namespace = "com.prash.dayline"
     // flutter_local_notifications 23 compiles against API 37, so the app does
     // too; Flutter's own default is still 36.
     compileSdk = 37
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.prash.sophia"
+        applicationId = "com.prash.dayline"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION

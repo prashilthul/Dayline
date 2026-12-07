@@ -84,7 +84,7 @@ abstract final class Type {
     return size.clamp(15.0, 27.0);
   }
 
-  static ThemeData material(SophiaColors k, Brightness brightness) {
+  static ThemeData material(DaylineColors k, Brightness brightness) {
     final scheme = ColorScheme(
       brightness: brightness,
       primary: k.btn,
@@ -113,19 +113,19 @@ abstract final class Type {
 }
 
 /// Exposes the palette and the mode to the widget tree without a package.
-class SophiaTheme extends InheritedWidget {
-  const SophiaTheme({super.key, required this.colors, required this.isDark, required super.child});
+class DaylineTheme extends InheritedWidget {
+  const DaylineTheme({super.key, required this.colors, required this.isDark, required super.child});
 
-  final SophiaColors colors;
+  final DaylineColors colors;
   final bool isDark;
 
-  static SophiaColors colorsOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SophiaTheme>()!.colors;
+  static DaylineColors colorsOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DaylineTheme>()!.colors;
 
   static bool isDarkOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SophiaTheme>()!.isDark;
+      context.dependOnInheritedWidgetOfExactType<DaylineTheme>()!.isDark;
 
   @override
-  bool updateShouldNotify(SophiaTheme oldWidget) =>
+  bool updateShouldNotify(DaylineTheme oldWidget) =>
       oldWidget.colors != colors || oldWidget.isDark != isDark;
 }

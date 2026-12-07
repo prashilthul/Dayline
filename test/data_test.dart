@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:sophia/data/quotes_api.dart';
-import 'package:sophia/data/settings.dart';
-import 'package:sophia/data/quote.dart';
+import 'package:dayline/data/quotes_api.dart';
+import 'package:dayline/data/settings.dart';
+import 'package:dayline/data/quote.dart';
 
 void main() {
   test('asks for a random quote the way a free key is allowed to', () async {
@@ -125,22 +125,22 @@ void main() {
     });
   });
 
-  group('SophiaSettings', () {
+  group('DaylineSettings', () {
     test('round trips through json', () {
-      const settings = SophiaSettings(scheme: SchemeChoice.dark, topics: {'truth', 'time'});
-      final restored = SophiaSettings.decode(settings.encode());
+      const settings = DaylineSettings(scheme: SchemeChoice.dark, topics: {'truth', 'time'});
+      final restored = DaylineSettings.decode(settings.encode());
       expect(restored.scheme, SchemeChoice.dark);
       expect(restored.topics, {'truth', 'time'});
     });
 
     test('never asks for more reminders than allowed', () {
-      const settings = SophiaSettings(reminders: ReminderPlan(perDay: 100));
-      expect(SophiaSettings.decode(settings.encode()).reminders.perDay, ReminderPlan.maxPerDay);
+      const settings = DaylineSettings(reminders: ReminderPlan(perDay: 100));
+      expect(DaylineSettings.decode(settings.encode()).reminders.perDay, ReminderPlan.maxPerDay);
     });
 
     test('a corrupt blob falls back to defaults', () {
-      expect(SophiaSettings.decode('{not json').scheme, SchemeChoice.system);
-      expect(SophiaSettings.decode(null).topics, isNotEmpty);
+      expect(DaylineSettings.decode('{not json').scheme, SchemeChoice.system);
+      expect(DaylineSettings.decode(null).topics, isNotEmpty);
     });
   });
 }

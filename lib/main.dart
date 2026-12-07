@@ -19,7 +19,7 @@ Future<void> main() async {
   // Desktop builds are a layout and motion preview; the phone owns the
   // widget and the keyring, and neither exists on a bare Linux window.
   final preview = !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
-  final store = await SophiaStore.load(pushToWidget: !preview);
+  final store = await DaylineStore.load(pushToWidget: !preview);
   final service = QuoteService(store: store, secrets: preview ? NoSecrets() : null);
   final reminders = ReminderService();
   if (!preview) unawaited(reminders.ensureReady());
@@ -35,10 +35,10 @@ Future<void> main() async {
     ),
   );
 
-  runApp(SophiaApp(store: store, service: service, reminders: reminders));
+  runApp(DaylineApp(store: store, service: service, reminders: reminders));
 }
 
-SophiaColors _initialColors(SophiaSettings settings) => switch (settings.scheme) {
-      SchemeChoice.dark => SophiaColors.dark,
-      _ => SophiaColors.light,
+DaylineColors _initialColors(DaylineSettings settings) => switch (settings.scheme) {
+      SchemeChoice.dark => DaylineColors.dark,
+      _ => DaylineColors.light,
     };

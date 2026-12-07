@@ -1,16 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sophia/data/quote.dart';
-import 'package:sophia/design/theme.dart';
-import 'package:sophia/design/tokens.dart';
-import 'package:sophia/features/today/quote_stage.dart';
+import 'package:dayline/data/quote.dart';
+import 'package:dayline/design/theme.dart';
+import 'package:dayline/design/tokens.dart';
+import 'package:dayline/features/today/quote_stage.dart';
 
-Widget harness(Widget child) => SophiaTheme(
-      colors: SophiaColors.light,
+Widget harness(Widget child) => DaylineTheme(
+      colors: DaylineColors.light,
       isDark: false,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: Type.material(SophiaColors.light, Brightness.light),
+        theme: Type.material(DaylineColors.light, Brightness.light),
         home: Material(child: child),
       ),
     );

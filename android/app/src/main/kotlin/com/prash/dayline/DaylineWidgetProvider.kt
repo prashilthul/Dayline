@@ -1,4 +1,4 @@
-package com.prash.sophia
+package com.prash.dayline
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -11,14 +11,14 @@ import es.antonborri.home_widget.HomeWidgetPlugin
 ///
 /// The quote is written by Flutter through home_widget's preference bridge, so
 /// the widget never needs to wake the engine to redraw.
-class SophiaWidgetProvider : AppWidgetProvider() {
+class DaylineWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
         for (appWidgetId in appWidgetIds) {
-            val views = RemoteViews(context.packageName, R.layout.sophia_widget)
+            val views = RemoteViews(context.packageName, R.layout.dayline_widget)
             val prefs = HomeWidgetPlugin.getData(context)
 
             val text = prefs.getString("quote_text", null)
@@ -27,7 +27,7 @@ class SophiaWidgetProvider : AppWidgetProvider() {
             val showAuthor = prefs.getBoolean("quote_author_visible", true)
 
             if (text.isNullOrBlank()) {
-                views.setTextViewText(R.id.widget_quote, "σ open sophia to set a key")
+                views.setTextViewText(R.id.widget_quote, "open dayline to set a key")
                 views.setTextViewText(R.id.widget_author, "")
             } else {
                 views.setTextViewText(R.id.widget_quote, text)

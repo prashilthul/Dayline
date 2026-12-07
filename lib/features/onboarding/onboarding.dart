@@ -101,7 +101,7 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     // A soft pool of light behind the sentence; the edges fall to the page.
     return DecoratedBox(
@@ -163,7 +163,7 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
     );
   }
 
-  Widget _card(int index, SophiaColors k, {required double height}) {
+  Widget _card(int index, DaylineColors k, {required double height}) {
     final step = _steps[index];
     // With the keyboard up the drawing gives its room to the field.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -186,7 +186,7 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
     );
   }
 
-  List<Widget> _keyStep(SophiaColors k) => [
+  List<Widget> _keyStep(DaylineColors k) => [
     const SizedBox(height: Space.x6),
     KeyField(
       controller: _controller,
@@ -234,7 +234,7 @@ class _SceneState extends State<_Scene> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final k = SophiaTheme.colorsOf(context);
+    final k = DaylineTheme.colorsOf(context);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final step = widget.step;
     return AnimatedBuilder(
@@ -313,7 +313,7 @@ class _Progress extends StatelessWidget {
   final double position;
   final int count;
   final double nudge;
-  final SophiaColors colors;
+  final DaylineColors colors;
 
   @override
   Widget build(BuildContext context) {

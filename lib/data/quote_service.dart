@@ -23,7 +23,7 @@ class QuoteService {
         _secrets = secrets ?? Secrets(),
         _random = random ?? Random();
 
-  final SophiaStore store;
+  final DaylineStore store;
   final QuotesApi _api;
   final Object _secrets;
   final Random _random;
