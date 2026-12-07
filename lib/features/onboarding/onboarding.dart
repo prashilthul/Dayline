@@ -170,15 +170,21 @@ class _OnboardingState extends State<Onboarding> with SingleTickerProviderStateM
     return SingleChildScrollView(
       physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
+      // The scene starts at the same height on every card, so swiping never
+      // makes the drawing jump: taller cards simply run further down.
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: height),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Space.measure),
-            child: _Scene(
-              step: step,
-              showArt: !keyboard,
-              extra: index == _steps.length - 1 ? _keyStep(k) : const [],
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: EdgeInsets.only(top: keyboard ? 0 : height * 0.1),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Space.measure),
+              child: _Scene(
+                step: step,
+                showArt: !keyboard,
+                extra: index == _steps.length - 1 ? _keyStep(k) : const [],
+              ),
             ),
           ),
         ),
@@ -268,7 +274,12 @@ class _SceneState extends State<_Scene> with SingleTickerProviderStateMixin {
               ),
               const SizedBox(height: Space.x8 + Space.x2),
             ],
-            sentence!,
+            // Room for two lines even when the sentence needs one, so the
+            // words that follow never move the drawing above them.
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 74),
+              child: Center(child: sentence!),
+            ),
             const SizedBox(height: Space.x4),
             Opacity(
               opacity: after,
