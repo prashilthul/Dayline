@@ -152,6 +152,7 @@ class DaylineStore extends ChangeNotifier {
       await HomeWidget.saveWidgetData<String>('widget_bg', hex(colors.bg));
       await HomeWidget.saveWidgetData<String>('widget_ink', hex(colors.ink));
       await HomeWidget.saveWidgetData<String>('widget_dim', hex(colors.ink3));
+      await HomeWidget.saveWidgetData<String>('widget_accent', hex(colors.accent));
       await HomeWidget.saveWidgetData<String>('widget_live', hex(colors.live));
     } catch (error) {
       debugPrint('widget theme skipped: $error');
