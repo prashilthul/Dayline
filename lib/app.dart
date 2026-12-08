@@ -49,6 +49,7 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
   bool _remindersGranted = false;
   int _scheduled = 0;
   int _slot = 0;
+  DateTime? _reminderSyncDay;
 
   DaylineStore get store => widget.store;
 
@@ -70,8 +71,26 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(_adoptWidgetQuote());
+    if (state == AppLifecycleState.resumed) unawaited(_resume());
     if (state == AppLifecycleState.paused) unawaited(_revealWidget());
+  }
+
+  /// Coming back to the app is the only reliable moment to notice that
+  /// notification permission changed, and the window is topped up once a
+  /// day so a fortnight away from the app still has reminders queued.
+  Future<void> _resume() async {
+    await _adoptWidgetQuote();
+    final granted = await widget.reminders.hasPermission();
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    if (granted != _remindersGranted) {
+      if (mounted) setState(() => _remindersGranted = granted);
+      await _syncReminders();
+      return;
+    }
+    if (!granted || _reminderSyncDay == day) return;
+    _reminderSyncDay = day;
+    await _syncReminders();
   }
 
   Future<void> _revealWidget() async {
@@ -116,6 +135,8 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
         store.settings.reminders,
         enabled: _remindersGranted,
       );
+      final now = DateTime.now();
+      _reminderSyncDay = DateTime(now.year, now.month, now.day);
       if (store.current == null) unawaited(_next());
     }
     if (mounted) setState(() => _booted = true);
