@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/quote.dart';
 import 'data/quote_service.dart';
 import 'data/quotes_api.dart';
 import 'data/secrets.dart';
@@ -56,6 +57,9 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     store.addListener(_onStore);
+    widget.reminders.onQuoteTapped = (quote) {
+      if (store.onboarded) unawaited(_show(quote));
+    };
     unawaited(_boot());
   }
 
@@ -99,7 +103,14 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
     _keyStatus = key == null ? KeyStatus.empty : KeyStatus.stored;
     if (key != null) _keyController.text = key;
     _remindersGranted = await widget.reminders.hasPermission();
-    await _adoptWidgetQuote();
+    // A reminder that opened the app wins over the widget's own pick; both
+    // are quotes the reader was promised.
+    final tapped = widget.reminders.takePendingQuote();
+    if (tapped != null) {
+      await _show(tapped);
+    } else {
+      await _adoptWidgetQuote();
+    }
     if (store.hasKey) {
       _scheduled = await widget.reminders.apply(
         store.settings.reminders,
@@ -110,14 +121,18 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
     if (mounted) setState(() => _booted = true);
   }
 
+  Future<void> _show(Quote quote) async {
+    await store.showQuote(quote);
+    if (mounted) setState(() => _entrance = quote.id);
+  }
+
   /// The home widget can move through the quote pool by itself; opening the
   /// app lands on whatever it is showing.
   Future<void> _adoptWidgetQuote() async {
     if (!store.onboarded) return;
     final quote = await store.quoteFromWidget();
     if (quote == null || !mounted) return;
-    await store.showQuote(quote);
-    if (mounted) setState(() => _entrance = quote.id);
+    await _show(quote);
   }
 
   Future<void> _next() async {
