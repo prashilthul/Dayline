@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// The API key never touches the JSON store. flutter_secure_storage keeps it
@@ -12,10 +14,17 @@ class Secrets {
 
   final FlutterSecureStorage _storage;
 
+  /// A key that cannot be decrypted is treated as no key: the reader can
+  /// paste a new one, which is better than an app that will not open.
   Future<String?> readApiKey() async {
-    final value = await _storage.read(key: apiKeyName);
-    final trimmed = value?.trim();
-    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    try {
+      final value = await _storage.read(key: apiKeyName);
+      final trimmed = value?.trim();
+      return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    } on PlatformException catch (error) {
+      debugPrint('secure storage unreadable: $error');
+      return null;
+    }
   }
 
   Future<void> writeApiKey(String value) =>

@@ -117,31 +117,36 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
   }
 
   Future<void> _boot() async {
-    final key = await _secrets.readApiKey();
-    store.setHasKey(key != null);
-    _keyStatus = key == null ? KeyStatus.empty : KeyStatus.stored;
-    if (key != null) _keyController.text = key;
-    _remindersGranted = await widget.reminders.hasPermission();
-    // A reminder that opened the app wins over the widget's own pick; both
-    // are quotes the reader was promised.
-    final tapped = widget.reminders.takePendingQuote();
-    if (tapped != null) {
-      await _show(tapped);
-    } else {
-      await _adoptWidgetQuote();
+    try {
+      final key = await _secrets.readApiKey();
+      store.setHasKey(key != null);
+      _keyStatus = key == null ? KeyStatus.empty : KeyStatus.stored;
+      if (key != null) _keyController.text = key;
+      _remindersGranted = await widget.reminders.hasPermission();
+      // A reminder that opened the app wins over the widget's own pick; both
+      // are quotes the reader was promised.
+      final tapped = widget.reminders.takePendingQuote();
+      if (tapped != null) {
+        await _show(tapped);
+      } else {
+        await _adoptWidgetQuote();
+      }
+      if (store.hasKey) {
+        _scheduled = await widget.reminders.apply(
+          store.settings.reminders,
+          enabled: _remindersGranted,
+        );
+        final now = DateTime.now();
+        _reminderSyncDay = DateTime(now.year, now.month, now.day);
+        if (store.current == null) unawaited(_next());
+      }
+    } catch (error, stack) {
+      // A damaged store or an unreadable key still has to produce a screen.
+      debugPrint('boot degraded: $error\n$stack');
+    } finally {
+      if (mounted) setState(() => _booted = true);
     }
-    if (store.hasKey) {
-      _scheduled = await widget.reminders.apply(
-        store.settings.reminders,
-        enabled: _remindersGranted,
-      );
-      final now = DateTime.now();
-      _reminderSyncDay = DateTime(now.year, now.month, now.day);
-      if (store.current == null) unawaited(_next());
-    }
-    if (mounted) setState(() => _booted = true);
   }
-
   Future<void> _show(Quote quote) async {
     await store.showQuote(quote);
     if (mounted) setState(() => _entrance = quote.id);
