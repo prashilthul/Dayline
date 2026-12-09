@@ -156,15 +156,6 @@ class SettingsScreen extends StatelessWidget {
                 onChanged: (value) => onWidgetToggle(settings.widget.copyWith(showAuthor: value)),
               ),
             ),
-            GroupRow(
-              title: 'match the app',
-              subtitle: 'show the quote you are reading',
-              trailing: DaylineSwitch(
-                label: 'match the app',
-                value: settings.widget.followApp,
-                onChanged: (value) => onWidgetToggle(settings.widget.copyWith(followApp: value)),
-              ),
-            ),
           ],
         ),
         _gap,

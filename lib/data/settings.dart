@@ -85,30 +85,23 @@ class ReminderPlan {
 }
 
 class WidgetSettings {
-  const WidgetSettings({this.showAuthor = true, this.followApp = false});
+  const WidgetSettings({this.showAuthor = true});
 
   /// Show the author under the quote on the home screen.
   final bool showAuthor;
 
-  /// Keep the widget in step with the quote on screen instead of its own set.
-  final bool followApp;
+  WidgetSettings copyWith({bool? showAuthor}) =>
+      WidgetSettings(showAuthor: showAuthor ?? this.showAuthor);
 
-  WidgetSettings copyWith({bool? showAuthor, bool? followApp}) => WidgetSettings(
-        showAuthor: showAuthor ?? this.showAuthor,
-        followApp: followApp ?? this.followApp,
-      );
-
-  Map<String, Object?> toJson() => {'showAuthor': showAuthor, 'followApp': followApp};
+  Map<String, Object?> toJson() => {'showAuthor': showAuthor};
 
   static WidgetSettings fromJson(Object? raw) {
     if (raw is! Map) return const WidgetSettings();
     return WidgetSettings(
       showAuthor: raw['showAuthor'] is bool ? raw['showAuthor'] as bool : true,
-      followApp: raw['followApp'] is bool ? raw['followApp'] as bool : false,
     );
   }
 }
-
 class DaylineSettings {
   const DaylineSettings({
     this.scheme = SchemeChoice.system,
