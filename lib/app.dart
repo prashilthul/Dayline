@@ -353,8 +353,10 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
             unawaited(_syncReminders());
           },
           onRequestReminders: _requestReminders,
-          onWidgetToggle: (widget) =>
-              _update(store.settings.copyWith(widget: widget)),
+          onWidgetToggle: (widget) {
+            _update(store.settings.copyWith(widget: widget));
+            unawaited(store.refreshWidget());
+          },
           onClearSaved: () {
             for (final quote in [...store.saved]) {
               unawaited(store.removeSaved(quote));
