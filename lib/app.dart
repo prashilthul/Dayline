@@ -343,6 +343,7 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
           keyController: _keyController,
           keyStatus: _keyStatus,
           keyBusy: _busy,
+          keyNote: widget.service.lastFailure?.copy,
           onSubmitKey: () => _saveKey(_keyController.text),
           onRemoveKey: _removeKey,
           onScheme: (scheme) =>

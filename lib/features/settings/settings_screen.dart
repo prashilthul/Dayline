@@ -19,6 +19,7 @@ class SettingsScreen extends StatelessWidget {
     required this.keyController,
     required this.keyStatus,
     required this.keyBusy,
+    this.keyNote,
     required this.onSubmitKey,
     required this.onRemoveKey,
     required this.onScheme,
@@ -36,6 +37,9 @@ class SettingsScreen extends StatelessWidget {
   final TextEditingController keyController;
   final KeyStatus keyStatus;
   final bool keyBusy;
+
+  /// Why the last fetch fell back, when it did.
+  final String? keyNote;
   final VoidCallback onSubmitKey;
   final VoidCallback onRemoveKey;
   final ValueChanged<SchemeChoice> onScheme;
@@ -160,7 +164,13 @@ class SettingsScreen extends StatelessWidget {
         ),
         _gap,
         const SectionLabel('api key'),
-        KeyField(controller: keyController, onSubmit: onSubmitKey, status: keyStatus, busy: keyBusy),
+        KeyField(
+          controller: keyController,
+          onSubmit: onSubmitKey,
+          status: keyStatus,
+          busy: keyBusy,
+          message: keyNote,
+        ),
         _gap,
         const SectionLabel('data'),
         Group(
