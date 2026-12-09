@@ -147,6 +147,7 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
       if (mounted) setState(() => _booted = true);
     }
   }
+
   Future<void> _show(Quote quote) async {
     await store.showQuote(quote);
     if (mounted) setState(() => _entrance = quote.id);
@@ -290,23 +291,32 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
         ),
       );
     }
-    return Material(
-      color: k.bg,
-      child: SafeArea(
-        child: Column(
-          children: [
-            DaylineBar(
-              pill: _scheduled > 0
-                  ? reminderPill(store.settings, DateTime.now())
-                  : null,
-            ),
-            Expanded(child: _body()),
-            DaylineNav(
-              current: _tab,
-              savedCount: store.saved.length,
-              onSelect: (tab) => setState(() => _tab = tab),
-            ),
-          ],
+    return PopScope(
+      // Back belongs to the app, not to the launcher: from saved or settings
+      // it returns to today before it considers leaving.
+      canPop: _tab == DaylineTab.today,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        setState(() => _tab = DaylineTab.today);
+      },
+      child: Material(
+        color: k.bg,
+        child: SafeArea(
+          child: Column(
+            children: [
+              DaylineBar(
+                pill: _scheduled > 0
+                    ? reminderPill(store.settings, DateTime.now())
+                    : null,
+              ),
+              Expanded(child: _body()),
+              DaylineNav(
+                current: _tab,
+                savedCount: store.saved.length,
+                onSelect: (tab) => setState(() => _tab = tab),
+              ),
+            ],
+          ),
         ),
       ),
     );
