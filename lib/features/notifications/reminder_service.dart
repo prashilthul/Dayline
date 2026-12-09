@@ -124,7 +124,7 @@ class ReminderService {
   Future<int> apply(ReminderPlan plan, {required bool enabled, DateTime? now}) async {
     await ensureReady();
     await cancelAll();
-    if (!enabled) return 0;
+    if (!enabled || !plan.enabled) return 0;
     if (!await hasPermission()) return 0;
 
     final times = windowFor(plan, now ?? DateTime.now());

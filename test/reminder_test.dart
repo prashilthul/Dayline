@@ -34,7 +34,7 @@ void main() {
   });
 
   test('a quiet plan schedules nothing', () {
-    const plan = ReminderPlan(perDay: 0);
+    const plan = ReminderPlan(enabled: false);
     expect(ReminderService.windowFor(plan, DateTime(2026, 3, 2)), isEmpty);
   });
 }

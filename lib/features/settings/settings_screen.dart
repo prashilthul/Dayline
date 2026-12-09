@@ -58,7 +58,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final k = DaylineTheme.colorsOf(context);
     final plan = settings.reminders;
-    final remindersOn = remindersEnabled && remindersGranted && plan.perDay > 0;
+    final remindersOn = remindersEnabled && remindersGranted && plan.enabled;
     return ListView(
       padding: const EdgeInsets.fromLTRB(Space.gutter, Space.x4, Space.gutter, Space.x8),
       children: [
@@ -93,7 +93,7 @@ class SettingsScreen extends StatelessWidget {
               title: 'remind me',
               subtitle: !remindersEnabled
                   ? 'needs a key first'
-                  : plan.perDay == 0
+                  : !plan.enabled
                       ? 'off'
                       : remindersGranted
                           ? '$scheduled scheduled · ${plan.random ? 'random' : 'even'} times'
@@ -192,12 +192,8 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _toggleReminders(bool value, ReminderPlan plan) {
-    if (!value) {
-      onReminders(plan.copyWith(perDay: 0));
-      return;
-    }
-    if (plan.perDay == 0) onReminders(plan.copyWith(perDay: 3));
-    if (!remindersGranted) onRequestReminders();
+    onReminders(plan.copyWith(enabled: value));
+    if (value && !remindersGranted) onRequestReminders();
   }
 
   static String _hh(int value) => '${value.toString().padLeft(2, '0')}:00';

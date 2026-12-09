@@ -10,28 +10,32 @@ enum SchemeChoice { system, light, dark }
 /// restart never reshuffles the day.
 class ReminderPlan {
   const ReminderPlan({
+    this.enabled = true,
     this.perDay = 3,
     this.startHour = 8,
     this.endHour = 22,
     this.random = true,
   });
 
+  /// Off is its own flag: turning reminders off keeps the cadence the reader
+  /// chose, so turning them back on does not reset it.
+  final bool enabled;
   final int perDay;
   final int startHour;
   final int endHour;
   final bool random;
 
-  /// Zero is "reminders off": the plan keeps its window for when they return.
-  static const int minPerDay = 0;
+  static const int minPerDay = 1;
   static const int maxPerDay = 6;
 
   /// Hours stay inside the day and the window never closes on itself.
-  ReminderPlan copyWith({int? perDay, int? startHour, int? endHour, bool? random}) {
+  ReminderPlan copyWith({bool? enabled, int? perDay, int? startHour, int? endHour, bool? random}) {
     var start = (startHour ?? this.startHour).clamp(0, 23);
     var end = (endHour ?? this.endHour).clamp(1, 24);
     // The hour being moved pushes the other one along instead of crossing it.
     if (start >= end) endHour != null ? start = end - 1 : end = start + 1;
     return ReminderPlan(
+      enabled: enabled ?? this.enabled,
       perDay: (perDay ?? this.perDay).clamp(minPerDay, maxPerDay),
       startHour: start,
       endHour: end,
@@ -41,6 +45,7 @@ class ReminderPlan {
 
   /// Ordered, de-duplicated minutes since midnight for a given local day.
   List<DateTime> timesFor(DateTime day) {
+    if (!enabled) return const [];
     final rand = Random(_seed(day));
     final from = startHour * 60;
     final to = endHour * 60;
@@ -62,6 +67,7 @@ class ReminderPlan {
   int _seed(DateTime day) => day.year * 10000 + day.month * 100 + day.day;
 
   Map<String, Object?> toJson() => {
+        'enabled': enabled,
         'perDay': perDay,
         'startHour': startHour,
         'endHour': endHour,
@@ -75,8 +81,14 @@ class ReminderPlan {
       return value is int ? value : fallback;
     }
 
+    final stored = pick('perDay', 3);
+    // Plans written before `enabled` existed used zero for off.
+    final enabled = raw['enabled'] is bool
+        ? raw['enabled'] as bool
+        : stored > 0;
     return ReminderPlan(
-      perDay: pick('perDay', 3).clamp(minPerDay, maxPerDay),
+      enabled: enabled,
+      perDay: stored.clamp(minPerDay, maxPerDay),
       startHour: pick('startHour', 8).clamp(0, 23),
       endHour: pick('endHour', 22).clamp(1, 24),
       random: raw['random'] is bool ? raw['random'] as bool : true,

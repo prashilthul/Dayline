@@ -133,8 +133,8 @@ class DaylineNav extends StatelessWidget {
 }
 
 String? reminderPill(DaylineSettings settings, DateTime now) {
-  if (settings.reminders.perDay == 0) return null;
   final plan = settings.reminders;
+  if (!plan.enabled) return null;
   final today = DateTime(now.year, now.month, now.day);
   final upcoming = plan.timesFor(now).where((time) => time.isAfter(now)).toList();
   if (upcoming.isEmpty) {

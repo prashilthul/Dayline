@@ -91,7 +91,7 @@ void main() {
       expect((pushed.startHour, pushed.endHour), (22, 23));
       final pulled = plan.copyWith(endHour: 8);
       expect((pulled.startHour, pulled.endHour), (7, 8));
-      expect(plan.copyWith(perDay: 0).timesFor(DateTime(2026, 3, 14)), isEmpty);
+      expect(plan.copyWith(enabled: false).timesFor(DateTime(2026, 3, 14)), isEmpty);
     });
 
     test('rolls the same times for the same day', () {
@@ -122,6 +122,24 @@ void main() {
       expect(plan.perDay, ReminderPlan.maxPerDay);
       expect(plan.startHour, 0);
       expect(plan.endHour, 24);
+    });
+
+    test('off keeps the chosen cadence for when it comes back', () {
+      const plan = ReminderPlan(perDay: 5);
+      final off = plan.copyWith(enabled: false);
+      expect(off.perDay, 5);
+      expect(off.timesFor(DateTime(2026, 3, 14)), isEmpty);
+
+      final back = ReminderPlan.fromJson(off.toJson());
+      expect(back.enabled, isFalse);
+      expect(back.perDay, 5);
+    });
+
+    test('a plan written before the flag existed still reads', () {
+      final old = ReminderPlan.fromJson({'perDay': 0, 'startHour': 8, 'endHour': 22});
+      expect(old.enabled, isFalse);
+      expect(old.perDay, ReminderPlan.minPerDay);
+      expect(ReminderPlan.fromJson({'perDay': 2}).enabled, isTrue);
     });
   });
 
