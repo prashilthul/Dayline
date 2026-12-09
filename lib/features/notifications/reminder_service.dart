@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -171,16 +170,5 @@ class ReminderService {
   Quote _quoteFor(int seed) {
     final pool = offlineQuotes;
     return pool[Random(seed).nextInt(pool.length)];
-  }
-}
-
-/// Remembers the last quote shown per local day, so the Android widget can
-/// rotate without waking Flutter.
-class WidgetMirror {
-  static const String _key = 'dayline.widget.queue.v1';
-
-  static Future<void> write(List<Quote> quotes) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, quotes.map((quote) => '${quote.text}\u0001${quote.author}').join('\u0002'));
   }
 }

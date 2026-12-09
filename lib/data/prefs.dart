@@ -13,14 +13,10 @@ class Prefs {
   static const String _kCurrent = 'dayline.current.v1';
   static const String _kSeen = 'dayline.seen.v1';
   static const String _kOnboarding = 'dayline.onboarding.v1';
-  static const String _kReminders = 'dayline.reminders.v1';
-  static const String _kWidget = 'dayline.widget.v1';
 
   final SharedPreferences _prefs;
 
   static Future<Prefs> load() async => Prefs._(await SharedPreferences.getInstance());
-
-  SharedPreferences get raw => _prefs;
 
   String? read(String key) => _prefs.getString(key);
   Future<void> write(String key, String value) => _prefs.setString(key, value);
@@ -32,6 +28,4 @@ class Prefs {
   static const current = _kCurrent;
   static const seen = _kSeen;
   static const onboarding = _kOnboarding;
-  static const reminders = _kReminders;
-  static const widget = _kWidget;
 }
