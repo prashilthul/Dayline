@@ -36,10 +36,7 @@ class DaylineWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        // Launchers never report when a widget page becomes visible, so every
-        // update is treated as an arrival: add, boot, and the refresh the app
-        // sends when it goes to the background.
-        DaylineWidget.reveal(context)
+        DaylineWidget.showQuote(context)
     }
 }
 
@@ -63,11 +60,8 @@ object DaylineWidget {
 
     private const val FRAMES = 9
     private const val FRAME_MS = 42L
-    private const val REVEAL_FRAMES = 12
-    private const val REVEAL_MS = 34L
 
-    /// One queue for both animations, so `next` and the arrival reveal cannot
-    /// interleave frames.
+    /// One queue, so a second tap cannot interleave frames with the first.
     private val main = Handler(Looper.getMainLooper())
     private var pendingFinish: (() -> Unit)? = null
 
@@ -119,34 +113,6 @@ object DaylineWidget {
             }
         }
         step.run()
-    }
-
-    /// The arrival reveal: a lavender plate with a green edge lifts off the
-    /// card. Played on any update, with a delay when the app is leaving the
-    /// foreground so the home animation has finished first.
-    fun reveal(context: Context, delayMs: Long = 0) {
-        cancel()
-        if (ids(context).isEmpty()) return
-        val prefs = HomeWidgetPlugin.getData(context)
-        val accent = color(prefs.getString("widget_accent", null), R.color.widget_accent)
-        val live = color(prefs.getString("widget_live", null), R.color.widget_live)
-        for (i in 0..REVEAL_FRAMES) {
-            main.postDelayed({
-                val views = quoteViews(context, prefs)
-                if (i == REVEAL_FRAMES) {
-                    views.setViewVisibility(R.id.widget_reveal, View.GONE)
-                } else {
-                    val t = i / REVEAL_FRAMES.toFloat()
-                    val eased = 1f - (1f - t) * (1f - t) * (1f - t)
-                    views.setViewVisibility(R.id.widget_reveal, View.VISIBLE)
-                    views.setImageViewBitmap(
-                        R.id.widget_reveal,
-                        curtain(accent, live, eased),
-                    )
-                }
-                push(context, views)
-            }, delayMs + i * REVEAL_MS)
-        }
     }
 
     private fun cancel() {
@@ -269,7 +235,6 @@ object DaylineWidget {
             R.id.widget_next,
             if (pool(prefs).length() > 1) View.VISIBLE else View.INVISIBLE,
         )
-        views.setViewVisibility(R.id.widget_reveal, View.GONE)
         return views
     }
 
@@ -391,23 +356,6 @@ object DaylineWidget {
                 style = Paint.Style.FILL
             },
         )
-        return bitmap
-    }
-
-    /// One frame of the arrival reveal. The image is stretched to the widget,
-    /// so a two-pixel column is enough: the accent area covers the top, the
-    /// green row marks the moving edge, and everything below is transparent.
-    private fun curtain(accent: Int, live: Int, t: Float): Bitmap {
-        val h = 120
-        val bitmap = Bitmap.createBitmap(2, h, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val edge = (h * (1f - t)).toInt().coerceIn(0, h)
-        if (edge > 0) {
-            canvas.drawRect(0f, 0f, 2f, edge.toFloat(), Paint().apply { color = accent })
-        }
-        if (edge in 1 until h) {
-            canvas.drawRect(0f, edge.toFloat(), 2f, (edge + 1).toFloat(), Paint().apply { color = live })
-        }
         return bitmap
     }
 

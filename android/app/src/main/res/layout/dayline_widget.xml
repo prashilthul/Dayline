@@ -123,15 +123,4 @@
 
     </LinearLayout>
 
-    <!-- The arrival reveal: a lavender plate with a green edge that lifts off
-         the settled card. It covers the card for a handful of frames and is
-         gone the rest of the time. -->
-    <ImageView
-        android:id="@+id/widget_reveal"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:importantForAccessibility="no"
-        android:scaleType="fitXY"
-        android:visibility="gone" />
-
 </FrameLayout>

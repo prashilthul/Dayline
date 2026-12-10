@@ -64,15 +64,9 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
     unawaited(_boot());
   }
 
-  /// The widget draws itself on the launcher, so the plate only lifts once the
-  /// app has gone and the home animation has finished; the native side holds
-  /// the delay.
-  static const MethodChannel _widget = MethodChannel('com.prash.dayline/widget');
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(_resume());
-    if (state == AppLifecycleState.paused) unawaited(_revealWidget());
   }
 
   /// Coming back to the app is the only reliable moment to notice that
@@ -91,16 +85,6 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
     if (!granted || _reminderSyncDay == day) return;
     _reminderSyncDay = day;
     await _syncReminders();
-  }
-
-  Future<void> _revealWidget() async {
-    try {
-      await _widget.invokeMethod<void>('reveal');
-    } on PlatformException {
-      // No launcher on the other end, or no widget placed. Neither is fatal.
-    } on MissingPluginException {
-      // Desktop previews have no widget host.
-    }
   }
 
   @override
