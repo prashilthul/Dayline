@@ -115,3 +115,30 @@ Item 21 also weakens the timezone row above: `flutter_local_notifications` store
 Two of the rows in part two came out narrower than their one-liners suggest. Tapping the label of a `GroupRow` does nothing only where no `onTap` is passed, and none of the settings rows pass one, so the hit area is the switch alone. The visible pill does not promise a time the OS will not deliver when the count was checked at boot, but it does keep promising one after the user revokes the permission, since nothing rechecks on resume.
 
 Item 13 needs a data migration: `perDay` stays the cadence, `enabled` becomes its own field, and an old JSON with `perDay = 0` decodes as disabled.
+
+## What landed
+
+Items 1 to 5, 7 to 11 and 13 to 19 are fixed, each as its own commit. Item 6
+has tests for the scheduling window and for the store; the widget bridge is
+still tested only through its callers. Item 12 is withdrawn. Item 20 is a
+defect in the plugin's receiver rather than in this app, so it stays
+documented instead of patched around.
+
+- 1, 2 and 17 share one loop: ids advance with the slot, the expanded view
+  carries the quote, and the payload is the quote, adopted on tap and on
+  launch.
+- 3, 18 and 19 share one window: it begins at the local midnight and reaches
+  fourteen days, and the app tops it up when it comes back.
+- 4 and 5: the keystore read degrades, boot has a floor, backups are off, and
+  the exact-alarm permission is gone.
+- 7 and 8: the inert switch is removed and the author toggle refreshes the
+  widget at once.
+- 9 and 10: the mirror and the unused keys are gone; the last fetch failure
+  is printed where the key status already was.
+- 11: returning to the app rechecks the permission, so the pill cannot
+  outlive it.
+- 13: off is a flag, so the chosen cadence survives it.
+- 14, 15 and 16: the widget action is a 48dp target, back returns to today,
+  and a switch row answers the whole row.
+- 21: a notification prints the local hour it was rolled for, even if the
+  timezone lookup failed.
