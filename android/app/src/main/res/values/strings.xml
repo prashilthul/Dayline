@@ -3,6 +3,7 @@
     <string name="app_name">dayline</string>
     <string name="widget_description">One quote on the reading surface</string>
     <string name="widget_placeholder">open dayline to read</string>
+    <string name="widget_open_label">open dayline</string>
     <string name="widget_loading">fetching a quote</string>
     <string name="widget_next">Next quote</string>
     <string name="widget_next_label">next quote</string>

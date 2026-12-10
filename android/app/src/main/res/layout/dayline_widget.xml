@@ -31,6 +31,16 @@
                 android:textColor="@color/widget_ink"
                 android:textSize="13sp" />
 
+            <!-- The empty card's drawing. A TextView cannot take a bitmap, so
+                 it has its own frame, shown only before a quote exists. -->
+            <ImageView
+                android:id="@+id/widget_art"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
             <!-- The preloader: one day-line drawn, frame by frame, while the
                  next quote is picked. Hidden once the quote is shown. -->
             <ImageView

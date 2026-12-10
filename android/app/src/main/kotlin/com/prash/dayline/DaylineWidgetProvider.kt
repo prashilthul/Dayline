@@ -16,6 +16,7 @@ import android.graphics.Path
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
@@ -57,6 +58,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
 }
 
 object DaylineWidget {
+    private const val TAG = "DaylineWidget"
     const val ACTION_NEXT = "com.prash.dayline.action.WIDGET_NEXT"
 
     private const val FRAMES = 9
@@ -163,18 +165,59 @@ object DaylineWidget {
     private fun quoteViews(context: Context, prefs: SharedPreferences): RemoteViews {
         val views = chrome(context, prefs)
         val text = prefs.getString("quote_text", null)
+        // A launcher draws nothing for a broken view, so every apply, layout
+        // and draw of this widget is guarded. A failure paints one log line
+        // and a plain card instead of RemoteViewsException in the picker.
         val author = prefs.getString("quote_author", null)
         val showAuthor = prefs.getBoolean("quote_author_visible", true)
         val ink = color(prefs.getString("widget_ink", null), R.color.widget_ink)
         val dim = color(prefs.getString("widget_dim", null), R.color.widget_ink_dim)
+        val accent = color(prefs.getString("widget_accent", null), R.color.widget_accent)
+        val live = color(prefs.getString("widget_live", null), R.color.widget_live)
 
         views.setViewVisibility(R.id.widget_loading, View.GONE)
-        views.setViewVisibility(R.id.widget_quote, View.VISIBLE)
         if (text.isNullOrBlank()) {
-            views.setTextViewText(R.id.widget_quote, context.getString(R.string.widget_placeholder))
-            views.setTextColor(R.id.widget_quote, dim)
+            // Nothing read yet: the card is a drawn afternoon with the way in
+            // under it, not a grey sentence in a grey box.
+            val art = runCatching { emptyArt(artSize(context), accent, live, ink, dim) }
+                .onFailure { Log.w(TAG, "empty art fell back to the text", it) }
+                .getOrNull()
+            Log.d(TAG, "empty state, art=${art != null}")
+            if (art != null) {
+                views.setImageViewBitmap(R.id.widget_art, art)
+                views.setViewVisibility(R.id.widget_art, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_quote, View.GONE)
+            } else {
+                views.setTextViewText(
+                    R.id.widget_quote,
+                    context.getString(R.string.widget_placeholder),
+                )
+                views.setTextColor(R.id.widget_quote, dim)
+                views.setViewVisibility(R.id.widget_quote, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_art, View.GONE)
+            }
             views.setViewVisibility(R.id.widget_author, View.GONE)
+            views.setTextViewText(
+                R.id.widget_next_label,
+                context.getString(R.string.widget_open_label),
+            )
+            views.setViewVisibility(R.id.widget_next, View.VISIBLE)
+            // With nothing to turn to, the one button is the way in, and a
+            // refresh glyph would promise the wrong thing.
+            views.setViewVisibility(R.id.widget_next_icon, View.GONE)
+            views.setOnClickPendingIntent(
+                R.id.widget_next,
+                HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
+            )
         } else {
+            views.setViewVisibility(R.id.widget_art, View.GONE)
+            views.setViewVisibility(R.id.widget_quote, View.VISIBLE)
+            views.setTextViewText(
+                R.id.widget_next_label,
+                context.getString(R.string.widget_next_label),
+            )
+            views.setViewVisibility(R.id.widget_next, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_next_icon, View.VISIBLE)
             views.setTextViewText(R.id.widget_quote, text)
             views.setTextColor(R.id.widget_quote, ink)
             if (showAuthor && !author.isNullOrBlank()) {
@@ -191,6 +234,7 @@ object DaylineWidget {
         val views = chrome(context, prefs)
         val ink = color(prefs.getString("widget_ink", null), R.color.widget_ink)
         val live = color(prefs.getString("widget_live", null), R.color.widget_live)
+        views.setViewVisibility(R.id.widget_art, View.GONE)
         views.setViewVisibility(R.id.widget_quote, View.INVISIBLE)
         views.setViewVisibility(R.id.widget_author, View.GONE)
         // The action is already running, so it steps out of the way.
@@ -229,9 +273,14 @@ object DaylineWidget {
         return views
     }
 
+    /// One bad view must not take the whole card down with it: the launcher
+    /// reports a failed update to the reader as a broken widget.
     private fun push(context: Context, views: RemoteViews) {
         val manager = AppWidgetManager.getInstance(context)
-        for (id in ids(context)) manager.updateAppWidget(id, views)
+        for (id in ids(context)) {
+            runCatching { manager.updateAppWidget(id, views) }
+                .onFailure { Log.w(TAG, "update rejected for widget $id", it) }
+        }
     }
 
     private fun nextIntent(context: Context): PendingIntent {
@@ -239,6 +288,69 @@ object DaylineWidget {
         var flags = PendingIntent.FLAG_UPDATE_CURRENT
         if (Build.VERSION.SDK_INT >= 23) flags = flags or PendingIntent.FLAG_IMMUTABLE
         return PendingIntent.getBroadcast(context, 7, intent, flags)
+    }
+
+    /// The canvas the art is drawn on: the card's width, and what is left of
+    /// its height above the action. Only the aspect ratio has to be right,
+    /// since the image is fitted into the quote's own frame.
+    private fun artSize(context: Context): Pair<Int, Int> {
+        val metrics = context.resources.displayMetrics
+        val width = metrics.widthPixels - (28 * metrics.density).toInt()
+        val height = (metrics.heightPixels * 0.12f).toInt()
+        return (width to height)
+    }
+
+    /// The empty card: a lavender dome anchored low in the sky, two rings
+    /// beside it, and the horizon running under both. Composed in fractions of
+    /// its own canvas, so it settles at any widget size.
+    private fun emptyArt(
+        size: Pair<Int, Int>,
+        accent: Int,
+        live: Int,
+        ink: Int,
+        dim: Int,
+    ): Bitmap {
+        val (w, h) = size
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        // Transparent, so the card's own paper, corners and palette show
+        // through and the drawing cannot go opaque over them.
+        val canvas = Canvas(bitmap)
+
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+        // The dome. Wide and low, so it reads as evening rather than as an
+        // icon, and clear of the action along the bottom.
+        val domeR = h * 0.46f
+        val domeX = w * 0.26f
+        val domeY = h * 0.66f
+        fill.color = accent
+        canvas.drawArc(
+            domeX - domeR, domeY - domeR, domeX + domeR, domeY + domeR,
+            180f, 180f, true, fill,
+        )
+
+        // Two rings on the right, one alive and one not, at the height where
+        // the eye lands first.
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+        val cx = w * 0.74f
+        val cy = h * 0.42f
+        stroke.color = dim
+        stroke.strokeWidth = h * 0.010f
+        canvas.drawCircle(cx, cy, h * 0.21f, stroke)
+        stroke.color = live
+        stroke.strokeWidth = h * 0.014f
+        canvas.drawCircle(cx, cy, h * 0.115f, stroke)
+
+        // The horizon, and the moment it reaches.
+        stroke.color = ink
+        stroke.strokeWidth = h * 0.010f
+        canvas.drawLine(w * 0.10f, domeY, w * 0.90f, domeY, stroke)
+        fill.color = live
+        canvas.drawCircle(w * 0.90f, domeY, h * 0.030f, fill)
+        return bitmap
     }
 
     /// One frame of the day-line: an ink stroke drawing itself, a green dot at
