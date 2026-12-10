@@ -134,7 +134,7 @@ class ReminderService {
       final body = '${quote.text}\n\n${quote.attribution}';
       await _plugin.zonedSchedule(
         id: idFloor + index,
-        title: _title(time, tz.local),
+        title: _title(time),
         body: body,
         payload: jsonEncode(quote.toJson()),
         scheduledDate: tz.TZDateTime.from(time, tz.local),
@@ -159,11 +159,11 @@ class ReminderService {
   }
 
   /// The reminder text is a quote, so a notification is never a bare nudge.
-  /// The hour is read from the schedule's own zone, not the device clock.
-  String _title(DateTime time, tz.Location zone) {
-    final at = tz.TZDateTime.from(time, zone);
-    final hour = at.hour.toString().padLeft(2, '0');
-    final minute = at.minute.toString().padLeft(2, '0');
+  /// The hour comes from the rolled local time, which is the clock the reader
+  /// reads even if the timezone lookup failed and scheduling fell back to UTC.
+  String _title(DateTime time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
     return 'dayline \u00b7 $hour:$minute';
   }
 
