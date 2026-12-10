@@ -278,29 +278,40 @@ class DaylineSwitch extends StatelessWidget {
       enabled: enabled,
       label: label,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: enabled ? () => onChanged!(!value) : null,
-        child: Opacity(
-          opacity: enabled ? 1 : 0.4,
-          child: AnimatedContainer(
-            duration: Motion.change,
-            curve: Curves.easeOut,
-            width: 48,
-            height: 28,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: value ? k.btn : k.line,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: AnimatedAlign(
-              duration: Motion.change,
-              curve: Curves.easeOutBack,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 22,
-                height: 22,
+        // The pill is 28dp tall; the target around it is the 48 the platform
+        // asks for, without changing the row's visual weight.
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Opacity(
+              opacity: enabled ? 1 : 0.4,
+              child: AnimatedContainer(
+                duration: Motion.change,
+                curve: Curves.easeOut,
+                width: 48,
+                height: 28,
+                padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: value ? k.btnInk : k.bg,
+                  color: value ? k.btn : k.line,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: AnimatedAlign(
+                  duration: Motion.change,
+                  curve: Curves.easeOutBack,
+                  alignment: value
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: value ? k.btnInk : k.bg,
+                    ),
+                  ),
                 ),
               ),
             ),

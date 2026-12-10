@@ -91,6 +91,9 @@ class SettingsScreen extends StatelessWidget {
           children: [
             GroupRow(
               title: 'remind me',
+              onTap: remindersEnabled
+                  ? () => _toggleReminders(!plan.enabled, plan)
+                  : null,
               subtitle: !remindersEnabled
                   ? 'needs a key first'
                   : !plan.enabled
@@ -154,6 +157,9 @@ class SettingsScreen extends StatelessWidget {
           children: [
             GroupRow(
               title: 'show the author',
+              onTap: () => onWidgetToggle(
+                settings.widget.copyWith(showAuthor: !settings.widget.showAuthor),
+              ),
               trailing: DaylineSwitch(
                 label: 'show the author',
                 value: settings.widget.showAuthor,
