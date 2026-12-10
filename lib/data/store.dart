@@ -139,17 +139,26 @@ class DaylineStore extends ChangeNotifier {
   Future<void> setWidgetTheme(DaylineColors colors) async {
     if (_widgetColors == colors) return;
     _widgetColors = colors;
+    // The empty card is drawn from the palette too, so the colours are pushed
+    // whether or not there is a quote to ride with them.
     final quote = _current;
+    await _pushWidgetTheme();
     if (quote != null) await _pushWidget(quote);
   }
 
   Future<void> _pushWidgetTheme() async {
+    // The widget reads the palette from here, so an app with nothing read yet
+    // still publishes it: the empty card is drawn in the same colours.
+    if (!_pushToWidget) return;
     final colors = _widgetColors;
     if (colors == null) return;
     String hex(Color color) =>
         '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    // The widget writes its background as an opaque colour, and a launcher
+    // that blends it would otherwise let a translucent surface through.
+    final bg = Color(colors.bg.toARGB32() | 0xFF000000);
     try {
-      await HomeWidget.saveWidgetData<String>('widget_bg', hex(colors.bg));
+      await HomeWidget.saveWidgetData<String>('widget_bg', hex(bg));
       await HomeWidget.saveWidgetData<String>('widget_ink', hex(colors.ink));
       await HomeWidget.saveWidgetData<String>('widget_dim', hex(colors.ink3));
       await HomeWidget.saveWidgetData<String>('widget_accent', hex(colors.accent));
@@ -186,10 +195,18 @@ class DaylineStore extends ChangeNotifier {
         jsonEncode(pool.values.toList()),
       );
       await _pushWidgetTheme();
-      await HomeWidget.updateWidget(androidName: 'DaylineWidgetProvider');
+      await _redrawWidget();
     } catch (error) {
       // The widget is a bonus surface; a missing platform must not break reads.
       debugPrint('widget update skipped: $error');
+    }
+  }
+
+  Future<void> _redrawWidget() async {
+    try {
+      await HomeWidget.updateWidget(androidName: 'DaylineWidgetProvider');
+    } catch (error) {
+      debugPrint('widget redraw skipped: $error');
     }
   }
 
@@ -213,7 +230,12 @@ class DaylineStore extends ChangeNotifier {
 
   Future<void> refreshWidget() async {
     final quote = _current;
-    if (quote == null) return;
+    if (quote == null) {
+      // No quote yet: redraw so the empty card picks up the current palette.
+      await _pushWidgetTheme();
+      await _redrawWidget();
+      return;
+    }
     await _pushWidget(quote);
   }
 }

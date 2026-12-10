@@ -123,6 +123,9 @@ class _DaylineAppState extends State<DaylineApp> with WidgetsBindingObserver {
       _keyStatus = key == null ? KeyStatus.empty : KeyStatus.stored;
       if (key != null) _keyController.text = key;
       _remindersGranted = await widget.reminders.hasPermission();
+      // The widget can be placed before onboarding, so it is redrawn here:
+      // the shell's own build only runs once boot has finished.
+      if (store.current == null) unawaited(store.refreshWidget());
       // A reminder that opened the app wins over the widget's own pick; both
       // are quotes the reader was promised.
       final tapped = widget.reminders.takePendingQuote();
