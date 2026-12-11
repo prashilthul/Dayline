@@ -16,8 +16,8 @@ back at random hours you choose.
 
 - Swipe the quote away for the next one; double-tap to keep it.
 - Reminders at random times inside a window you set, with the quote as the reminder.
-- A 5×2 home-screen widget with the same quote, a next button that turns the
-  page without opening the app, and a tap to read.
+- A 5×2 home-screen widget with the same quote. An arrow turns to the next
+  quote without opening the app, and a tap anywhere else opens it to read.
 - Light and dark, JetBrains Mono, no account, no server. The API key is
   encrypted on the device and never leaves it.
 
