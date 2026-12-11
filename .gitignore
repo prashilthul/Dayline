@@ -51,7 +51,6 @@ AGENT-DESIGN-BRIEF.md
 PLAN.md
 ADB.md
 STORAGE.md
-README.md
 
 # Design exploration stage
 .mockup/
@@ -71,3 +70,10 @@ README.md
 
 # Gradle output (the plugin mount writes android/build)
 android/build/
+
+# Working notes and generated images the README does not show
+/docs/audit.md
+/docs/icon.png
+/docs/screenshots/2-onboarding-reminders.png
+/docs/screenshots/3-onboarding-key.png
+/docs/screenshots/7-settings.png
