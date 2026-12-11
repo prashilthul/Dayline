@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A hint of the action green, so the buttons read on paper and on charcoal
-     without a second colour to keep in sync. -->
+<!-- The app's primary action: solid green block, ink label. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#2459FFA0" />
+    <solid android:color="@color/widget_live" />
     <corners android:radius="9dp" />
 </shape>

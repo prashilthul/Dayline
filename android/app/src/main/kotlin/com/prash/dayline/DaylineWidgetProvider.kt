@@ -13,15 +13,23 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetPlugin
 import org.json.JSONArray
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /// 5x2 reading surface on the launcher.
@@ -139,13 +147,14 @@ object DaylineWidget {
         val ink = color(prefs.getString("widget_ink", null), R.color.widget_ink)
         val dim = color(prefs.getString("widget_dim", null), R.color.widget_ink_dim)
         val accent = color(prefs.getString("widget_accent", null), R.color.widget_accent)
+        val paper = color(prefs.getString("widget_bg", null), R.color.widget_bg)
         val live = color(prefs.getString("widget_live", null), R.color.widget_live)
 
         views.setViewVisibility(R.id.widget_loading, View.GONE)
         if (text.isNullOrBlank()) {
             // Nothing read yet: the card is a drawn afternoon with the way in
             // under it, not a grey sentence in a grey box.
-            val art = runCatching { emptyArt(artSize(context), accent, live, ink, dim) }
+            val art = runCatching { emptyArt(artSize(context), accent, live, ink, paper) }
                 .onFailure { Log.w(TAG, "empty art fell back to the text", it) }
                 .getOrNull()
             Log.d(TAG, "empty state, art=${art != null}")
@@ -167,6 +176,9 @@ object DaylineWidget {
                 R.id.widget_next_label,
                 context.getString(R.string.widget_open_label),
             )
+            views.setViewVisibility(R.id.widget_next_label, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_action_row, View.GONE)
+            views.setViewPadding(R.id.widget_body, 0, 0, 0, 0)
             views.setViewVisibility(R.id.widget_next, View.VISIBLE)
             // With nothing to turn to, the one button is the way in, and a
             // refresh glyph would promise the wrong thing.
@@ -178,10 +190,12 @@ object DaylineWidget {
         } else {
             views.setViewVisibility(R.id.widget_art, View.GONE)
             views.setViewVisibility(R.id.widget_quote, View.VISIBLE)
-            views.setTextViewText(
-                R.id.widget_next_label,
-                context.getString(R.string.widget_next_label),
-            )
+            views.setViewVisibility(R.id.widget_next_label, View.GONE)
+            val density = context.resources.displayMetrics.density
+            val side = (14 * density).toInt()
+            val top = (10 * density).toInt()
+            views.setViewPadding(R.id.widget_body, side, top, side, top)
+            views.setViewVisibility(R.id.widget_action_row, View.VISIBLE)
             views.setViewVisibility(R.id.widget_next, View.VISIBLE)
             views.setViewVisibility(R.id.widget_next_icon, View.VISIBLE)
             views.setTextViewText(R.id.widget_quote, text)
@@ -214,7 +228,7 @@ object DaylineWidget {
     private fun chrome(context: Context, prefs: SharedPreferences): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.dayline_widget)
         val bg = color(prefs.getString("widget_bg", null), R.color.widget_bg)
-        val ink = color(prefs.getString("widget_ink", null), R.color.widget_ink)
+        val ink = ContextCompat.getColor(context, R.color.widget_live_ink)
 
         // RemoteViews cannot carry a rounded drawable, and launchers round the
         // widget corners themselves, so a flat colour is the right shape.
@@ -259,104 +273,166 @@ object DaylineWidget {
     /// its height above the action. Only the aspect ratio has to be right,
     /// since the image is fitted into the quote's own frame.
     private fun artSize(context: Context): Pair<Int, Int> {
-        val metrics = context.resources.displayMetrics
-        val width = metrics.widthPixels - (28 * metrics.density).toInt()
-        val height = (metrics.heightPixels * 0.12f).toInt()
-        return (width to height)
+        val density = context.resources.displayMetrics.density
+        val options = ids(context).firstOrNull()?.let {
+            AppWidgetManager.getInstance(context).getAppWidgetOptions(it)
+        }
+        val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)?.takeIf { it > 0 } ?: 320
+        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)?.takeIf { it > 0 } ?: 110
+        return ((width * density).toInt() to (height * density).toInt())
     }
 
-    /// The empty card: a lavender dome anchored low in the sky, two rings
-    /// beside it, and the horizon running under both. Composed in fractions of
-    /// its own canvas, so it settles at any widget size.
+    /// The empty card, drawn the way the onboarding scenes are: the lavender
+    /// block, the day as a brush hill line, a paper sun with a loose ring
+    /// round it, and the green dot where the line runs out.
     private fun emptyArt(
         size: Pair<Int, Int>,
         accent: Int,
         live: Int,
         ink: Int,
-        dim: Int,
+        paper: Int,
     ): Bitmap {
         val (w, h) = size
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        // Transparent, so the card's own paper, corners and palette show
-        // through and the drawing cannot go opaque over them.
         val canvas = Canvas(bitmap)
-
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-
-        // The dome. Wide and low, so it reads as evening rather than as an
-        // icon, and clear of the action along the bottom.
-        val domeR = h * 0.46f
-        val domeX = w * 0.26f
-        val domeY = h * 0.66f
-        fill.color = accent
-        canvas.drawArc(
-            domeX - domeR, domeY - domeR, domeX + domeR, domeY + domeR,
-            180f, 180f, true, fill,
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply { color = accent })
+        brushStroke(
+            canvas,
+            points(-0.05f, 0.84f, 0.2f, 0.76f, 0.42f, 0.86f, 0.66f, 0.74f, 0.86f, 0.8f, 1.05f, 0.72f),
+            0.05f, ink, 8, 1f,
         )
-
-        // Two rings on the right, one alive and one not, at the height where
-        // the eye lands first.
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-        val cx = w * 0.74f
-        val cy = h * 0.42f
-        stroke.color = dim
-        stroke.strokeWidth = h * 0.010f
-        canvas.drawCircle(cx, cy, h * 0.21f, stroke)
-        stroke.color = live
-        stroke.strokeWidth = h * 0.014f
-        canvas.drawCircle(cx, cy, h * 0.115f, stroke)
-
-        // The horizon, and the moment it reaches.
-        stroke.color = ink
-        stroke.strokeWidth = h * 0.010f
-        canvas.drawLine(w * 0.10f, domeY, w * 0.90f, domeY, stroke)
-        fill.color = live
-        canvas.drawCircle(w * 0.90f, domeY, h * 0.030f, fill)
+        canvas.drawCircle(0.64f * w, 0.36f * h, 0.07f * h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = paper })
+        brushStroke(canvas, ring(0.64f, 0.36f, 0.14f, w, h), 0.03f, ink, 12, 1f)
+        canvas.drawCircle(0.9f * w, 0.78f * h, 0.03f * h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = live })
         return bitmap
     }
 
-    /// One frame of the day-line: an ink stroke drawing itself, a green dot at
-    /// the tip. Same motif as the app icon, so the wait feels like dayline.
+    /// One frame of the day-line preloader: a single brush stroke drawing
+    /// itself, with the green dot riding its tip.
     private fun dayLine(ink: Int, live: Int, t: Float): Bitmap {
         val w = 900
         val h = 132
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val y = h * 0.5f
-        val x0 = w * 0.04f
-        val x1 = w * 0.96f
-        val tip = x0 + (x1 - x0) * (0.04f + 0.96f * t)
+        val tip = brushStroke(
+            canvas,
+            points(0.03f, 0.6f, 0.25f, 0.3f, 0.5f, 0.7f, 0.75f, 0.3f, 0.97f, 0.55f),
+            0.14f, ink, 5, 0.03f + 0.94f * t,
+        )
+        if (tip != null) {
+            canvas.drawCircle(tip.x, tip.y, h * 0.11f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = live })
+        }
+        return bitmap
+    }
 
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ink
-            style = Paint.Style.STROKE
-            strokeWidth = h * 0.075f
-            strokeCap = Paint.Cap.ROUND
+    /// Draws the first [t] of a tapered brush stroke through [points], given
+    /// as fractions of the canvas. It lands quickly, swells a little and lifts
+    /// into a tail, which is what makes the line read as hand-made. Returns the
+    /// brush tip, or null when nothing is drawn yet.
+    private fun brushStroke(
+        canvas: Canvas,
+        points: List<PointF>,
+        width: Float,
+        color: Int,
+        seed: Int,
+        t: Float,
+    ): PointF? {
+        if (t <= 0f) return null
+        val w = canvas.width.toFloat()
+        val h = canvas.height.toFloat()
+        val pts = sample(points).map { PointF(it.x * w, it.y * h) }
+        val lengths = FloatArray(pts.size)
+        for (i in 1 until pts.size) lengths[i] = lengths[i - 1] + distance(pts[i - 1], pts[i])
+        val total = lengths.last()
+        if (total == 0f) return null
+        val visible = total * t
+        val half = width * h / 2
+        val left = ArrayList<PointF>()
+        val right = ArrayList<PointF>()
+        var head = pts[0]
+        var headHalf = 0f
+        for (i in pts.indices) {
+            var p = pts[i]
+            var s = lengths[i]
+            if (s > visible) {
+                val f = (visible - lengths[i - 1]) / (s - lengths[i - 1])
+                p = PointF(
+                    pts[i - 1].x + (p.x - pts[i - 1].x) * f,
+                    pts[i - 1].y + (p.y - pts[i - 1].y) * f,
+                )
+                s = visible
+            }
+            val a = pts[max(0, i - 1)]
+            val b = pts[min(pts.size - 1, i + 1)]
+            val len = distance(a, b).takeIf { it > 0f } ?: 1f
+            val nx = -(b.y - a.y) / len
+            val ny = (b.x - a.x) / len
+            val u = s / total
+            val taper = min(1f, min(u / 0.08f, (1 - u) / 0.28f)).coerceIn(0.12f, 1f).toDouble().pow(0.75).toFloat()
+            val wobble = 1 + 0.12f * sin(u * 11 + seed * 1.7f)
+            val k = half * taper * wobble
+            left.add(PointF(p.x + nx * k, p.y + ny * k))
+            right.add(PointF(p.x - nx * k, p.y - ny * k))
+            head = p
+            headHalf = k
+            if (s >= visible) break
         }
         val path = Path()
-        path.moveTo(x0, y + h * 0.05f)
-        path.cubicTo(
-            x0 + (tip - x0) * 0.4f,
-            y - h * 0.16f,
-            x0 + (tip - x0) * 0.75f,
-            y + h * 0.14f,
-            tip,
-            y,
-        )
-        canvas.drawPath(path, stroke)
-        canvas.drawCircle(
-            tip,
-            y,
-            h * 0.085f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = live
-                style = Paint.Style.FILL
-            },
-        )
-        return bitmap
+        path.moveTo(left[0].x, left[0].y)
+        for (q in left.drop(1) + right.reversed()) path.lineTo(q.x, q.y)
+        path.close()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        canvas.drawPath(path, paint)
+        if (t < 1f) canvas.drawCircle(head.x, head.y, headHalf, paint)
+        return head
+    }
+
+    /// Catmull-Rom through the authored points, so a few points make a smooth,
+    /// slightly loose line.
+    private fun sample(p: List<PointF>): List<PointF> {
+        if (p.size < 3) {
+            return (0..12).map { i ->
+                val f = i / 12f
+                PointF(p.first().x + (p.last().x - p.first().x) * f, p.first().y + (p.last().y - p.first().y) * f)
+            }
+        }
+        val out = ArrayList<PointF>()
+        for (i in 0 until p.size - 1) {
+            val p0 = p[max(0, i - 1)]
+            val p1 = p[i]
+            val p2 = p[i + 1]
+            val p3 = p[min(p.size - 1, i + 2)]
+            for (j in 0 until 14) {
+                val t = j / 14f
+                val t2 = t * t
+                val t3 = t2 * t
+                fun axis(a0: Float, a1: Float, a2: Float, a3: Float) =
+                    (a1 * 2 + (a2 - a0) * t + (a0 * 2 - a1 * 5 + a2 * 4 - a3) * t2 + (a1 * 3 - a0 - a2 * 3 + a3) * t3) * 0.5f
+                out.add(PointF(axis(p0.x, p1.x, p2.x, p3.x), axis(p0.y, p1.y, p2.y, p3.y)))
+            }
+        }
+        out.add(p.last())
+        return out
+    }
+
+    /// A loop that is not quite round and not quite closed, the way a brush
+    /// comes back past where it started. Points are in canvas fractions.
+    private fun ring(cx: Float, cy: Float, r: Float, w: Int, h: Int): List<PointF> {
+        val rand = Random(3)
+        return (0..18).map { i ->
+            val a = -0.4 + 6.9 * i / 18
+            val rr = r * (1 + (rand.nextFloat() - 0.5f) * 0.08f)
+            PointF(cx + rr * h / w * cos(a).toFloat(), cy + rr * sin(a).toFloat())
+        }
+    }
+
+    private fun points(vararg xy: Float): List<PointF> =
+        xy.toList().chunked(2).map { PointF(it[0], it[1]) }
+
+    private fun distance(a: PointF, b: PointF): Float {
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        return sqrt(dx * dx + dy * dy)
     }
 
     private fun tinted(context: Context, res: Int, tint: Int, size: Int): Bitmap {
